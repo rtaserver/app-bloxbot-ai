@@ -12,7 +12,7 @@ Roblox Studio can work with AI tools, but getting there usually means setting up
 
 ## Features
 
-- **Any model:** free models, your own API key, or OAuth. You can also use your Claude plan through your own Claude Code login, at your own risk.
+- **Any model:** free models, your own API key, or OAuth. API-key providers can use a custom compatible base URL. You can also use your Claude plan through your own Claude Code login, at your own risk.
 - **Explorer:** browse even very large places, edit properties, attributes and tags by hand, and drag any object into your message.
 - **Instructions:** tell BloxBot what to keep in mind in every chat.
 - **Notifications:** get a ping when a chat finishes or needs you, while you work in Studio.

@@ -57,7 +57,12 @@ import {
   inspectExplorerNode,
   selectStudioTarget,
 } from "./studioQueries";
-import { withBlender, withSystemPrompt } from "./opencodeConfig";
+import {
+  providerBaseUrl,
+  withBlender,
+  withProviderBaseUrl,
+  withSystemPrompt,
+} from "./opencodeConfig";
 import { channels } from "./channels";
 import { makeOpenCodeLayer, OpenCode } from "./services/OpenCode";
 import { createSystemNotifier, notificationSettingsUrl } from "./systemNotifications";
@@ -342,6 +347,72 @@ const registerIpcHandlers = Effect.sync(() => {
               catch: (cause) =>
                 new DesktopMainError({ message: "Failed to apply the system prompt", cause }),
             });
+          }),
+        );
+      }),
+    ),
+  );
+  ipcMain.handle(channels.getProviderBaseUrl, (_event, input: unknown) =>
+    runMain(
+      Effect.gen(function* () {
+        const providerID = yield* Schema.decodeUnknown(Schema.String)(input).pipe(
+          Effect.mapError(
+            (cause) => new DesktopMainError({ message: "Provider ID is invalid", cause }),
+          ),
+        );
+        return yield* configWrites.withPermits(1)(
+          Effect.tryPromise({
+            try: async () =>
+              providerBaseUrl(
+                await readFile(join(openCodeConfigDirectory(), "opencode.json"), "utf8"),
+                providerID,
+              ),
+            catch: (cause) =>
+              new DesktopMainError({ message: "Failed to read the provider base URL", cause }),
+          }),
+        );
+      }),
+    ),
+  );
+  ipcMain.handle(channels.setProviderBaseUrl, (_event, providerID: unknown, baseURL: unknown) =>
+    runMain(
+      Effect.gen(function* () {
+        const input = yield* Schema.decodeUnknown(
+          Schema.Struct({
+            providerID: Schema.String,
+            baseURL: Schema.NullOr(Schema.String),
+          }),
+        )({ providerID, baseURL }).pipe(
+          Effect.mapError(
+            (cause) => new DesktopMainError({ message: "Provider base URL is invalid", cause }),
+          ),
+        );
+        yield* Effect.try({
+          try: () => withProviderBaseUrl("{}", input.providerID, input.baseURL),
+          catch: (cause) =>
+            new DesktopMainError({
+              message: cause instanceof Error ? cause.message : "Provider base URL is invalid",
+              cause,
+            }),
+        });
+        yield* configWrites.withPermits(1)(
+          Effect.tryPromise({
+            try: async () => {
+              const configFile = join(openCodeConfigDirectory(), "opencode.json");
+              await writeFile(
+                configFile,
+                withProviderBaseUrl(
+                  await readFile(configFile, "utf8"),
+                  input.providerID,
+                  input.baseURL,
+                ),
+              );
+            },
+            catch: (cause) =>
+              new DesktopMainError({
+                message: "Failed to save the provider base URL",
+                cause,
+              }),
           }),
         );
       }),

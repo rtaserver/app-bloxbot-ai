@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_SYSTEM_PROMPT } from "@/lib/systemPrompt";
 import {
   createOpenCodeConfig,
+  providerBaseUrl,
   studioMcpCommand,
   withBlender,
+  withProviderBaseUrl,
   withSystemPrompt,
 } from "../../electron/opencodeConfig";
 
@@ -35,6 +37,40 @@ describe("Studio MCP command", () => {
 describe("OpenCode configuration", () => {
   it("does not install third-party authentication plugins by default", () => {
     expect(createOpenCodeConfig(broker)).not.toHaveProperty("plugin");
+  });
+
+  it("adds and removes a provider base URL without changing other provider settings", () => {
+    const config = JSON.stringify({
+      providers: { openai: { settings: { apiKey: "kept" } }, anthropic: { models: {} } },
+    });
+    const updated = withProviderBaseUrl(config, "openai", "https://api.example.com/v1/");
+
+    expect(providerBaseUrl(updated, "openai")).toBe("https://api.example.com/v1");
+    expect(JSON.parse(updated)).toMatchObject({
+      providers: {
+        openai: { settings: { apiKey: "kept", baseURL: "https://api.example.com/v1" } },
+        anthropic: { models: {} },
+      },
+    });
+
+    const reset = withProviderBaseUrl(updated, "openai", null);
+    expect(providerBaseUrl(reset, "openai")).toBeNull();
+    expect(JSON.parse(reset).providers.anthropic).toEqual({ models: {} });
+  });
+
+  it.each([
+    "file:///tmp/provider",
+    "https://user:pass@example.com/v1",
+    "https://example.com/v1?token=secret",
+    "https://example.com/v1#fragment",
+  ])("rejects unsafe custom provider URL %s", (url) => {
+    expect(() => withProviderBaseUrl("{}", "openai", url)).toThrow();
+  });
+
+  it("rejects invalid provider IDs", () => {
+    expect(() => withProviderBaseUrl("{}", "__proto__", "https://example.com")).toThrow(
+      "Provider ID is invalid",
+    );
   });
 });
 

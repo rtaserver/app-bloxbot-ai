@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import posthog from "posthog-js/dist/module.full.no-external.js";
 
 import { analyticsProperties, detailedAnalyticsProperties } from "@/lib/analytics";
+import { desktop } from "@/lib/desktop";
 import { qk } from "@/lib/queryKeys";
 import { useOpenCodeClient } from "@/providers/OpenCodeClientProvider";
 
@@ -10,8 +11,17 @@ export function useSetApiKey() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ providerID, key }: { providerID: string; key: string }) => {
+    mutationFn: async ({
+      providerID,
+      key,
+      baseURL,
+    }: {
+      providerID: string;
+      key: string;
+      baseURL?: string | null;
+    }) => {
       if (!client) throw new Error("No client");
+      if (baseURL !== undefined) await desktop.setProviderBaseUrl(providerID, baseURL);
       await client.auth.set({ providerID, auth: { type: "api", key } }, { throwOnError: true });
 
       // The key is saved at this point. A failed refresh must not report the save

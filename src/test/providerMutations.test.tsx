@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useCheckProvider } from "@/hooks/mutations/useCheckProvider";
 import { useDisconnectProvider, useSetApiKey } from "@/hooks/mutations/useSetApiKey";
@@ -9,9 +9,11 @@ import { setDetailedAnalyticsEnabled } from "@/lib/analytics";
 import { qk } from "@/lib/queryKeys";
 
 const { capture } = vi.hoisted(() => ({ capture: vi.fn() }));
+const { setProviderBaseUrl } = vi.hoisted(() => ({ setProviderBaseUrl: vi.fn() }));
 vi.mock("posthog-js/dist/module.full.no-external.js", () => ({
   default: { capture, register: vi.fn() },
 }));
+vi.mock("@/lib/desktop", () => ({ desktop: { setProviderBaseUrl } }));
 
 const client = {
   auth: { set: vi.fn(), remove: vi.fn() },
@@ -44,6 +46,30 @@ function wrapper(qc: QueryClient) {
 }
 
 describe("useSetApiKey", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("saves a custom base URL before connecting the key", async () => {
+    setProviderBaseUrl.mockResolvedValue(undefined);
+    client.auth.set.mockResolvedValue({ data: true });
+    const qc = new QueryClient();
+
+    const { result } = renderHook(() => useSetApiKey(), { wrapper: wrapper(qc) });
+
+    await result.current.mutateAsync({
+      providerID: "openai",
+      key: "sk-test",
+      baseURL: "https://api.example.com/v1",
+    });
+
+    expect(setProviderBaseUrl).toHaveBeenCalledWith("openai", "https://api.example.com/v1");
+    expect(client.auth.set).toHaveBeenCalledWith(
+      { providerID: "openai", auth: { type: "api", key: "sk-test" } },
+      { throwOnError: true },
+    );
+  });
+
   it("reports a saved key as saved when the refresh afterwards fails", async () => {
     client.auth.set.mockResolvedValue({ data: true });
     client.instance.dispose.mockRejectedValue(new Error("instance busy"));

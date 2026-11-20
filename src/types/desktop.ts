@@ -182,6 +182,8 @@ export interface DesktopApi {
   loadConfig(): Promise<AppConfig>;
   patchConfig(patch: Partial<AppConfig>): Promise<void>;
   setSystemPrompt(systemPrompt: string | null): Promise<void>;
+  getProviderBaseUrl(providerID: string): Promise<string | null>;
+  setProviderBaseUrl(providerID: string, baseURL: string | null): Promise<void>;
   checkForUpdate(): Promise<UpdateInfo | null>;
   installUpdate(): Promise<void>;
   relaunch(): Promise<void>;

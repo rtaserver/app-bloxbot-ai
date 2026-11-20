@@ -71,6 +71,11 @@ interface DesktopEffects {
   readonly loadConfig: Effect.Effect<AppConfig, DesktopError>;
   readonly patchConfig: (patch: Partial<AppConfig>) => Effect.Effect<void, DesktopError>;
   readonly setSystemPrompt: (systemPrompt: string | null) => Effect.Effect<void, DesktopError>;
+  readonly getProviderBaseUrl: (providerID: string) => Effect.Effect<string | null, DesktopError>;
+  readonly setProviderBaseUrl: (
+    providerID: string,
+    baseURL: string | null,
+  ) => Effect.Effect<void, DesktopError>;
   readonly checkForUpdate: Effect.Effect<UpdateInfo | null, DesktopError>;
   readonly installUpdate: Effect.Effect<void, DesktopError>;
   readonly relaunch: Effect.Effect<void, DesktopError>;
@@ -153,6 +158,9 @@ const browserEffects: DesktopEffects = {
       });
     }),
   setSystemPrompt: (systemPrompt) => browserEffects.patchConfig({ systemPrompt }),
+  getProviderBaseUrl: () => Effect.succeed(null),
+  setProviderBaseUrl: () =>
+    Effect.fail(new DesktopError({ message: "Custom provider URLs require the desktop app." })),
   checkForUpdate: Effect.succeed(null),
   installUpdate: Effect.fail(
     new DesktopError({ message: "Updates are only available in the desktop app." }),
@@ -248,6 +256,14 @@ function makeBridgeEffects(api: DesktopApi): DesktopEffects {
     patchConfig: (patch) => invoke("Failed to save configuration", () => api.patchConfig(patch)),
     setSystemPrompt: (systemPrompt) =>
       invoke("Failed to save the system prompt", () => api.setSystemPrompt(systemPrompt)),
+    getProviderBaseUrl: (providerID) =>
+      invoke("Failed to read the provider base URL", () => api.getProviderBaseUrl(providerID)).pipe(
+        decodeBridgeValue("Provider base URL is invalid", Schema.NullOr(Schema.String)),
+      ),
+    setProviderBaseUrl: (providerID, baseURL) =>
+      invoke("Failed to save the provider base URL", () =>
+        api.setProviderBaseUrl(providerID, baseURL),
+      ),
     checkForUpdate: invoke("Failed to check for updates", () => api.checkForUpdate()).pipe(
       decodeBridgeValue("Update information is invalid", Schema.NullOr(UpdateInfoSchema)),
     ),
@@ -310,6 +326,10 @@ export const desktop: DesktopApi = {
   loadConfig: () => runPromise(desktopEffects.loadConfig),
   patchConfig: (patch) => runPromise(desktopEffects.patchConfig(patch)),
   setSystemPrompt: (systemPrompt) => runPromise(desktopEffects.setSystemPrompt(systemPrompt)),
+  getProviderBaseUrl: (providerID) =>
+    runPromise(desktopEffects.getProviderBaseUrl(providerID)),
+  setProviderBaseUrl: (providerID, baseURL) =>
+    runPromise(desktopEffects.setProviderBaseUrl(providerID, baseURL)),
   checkForUpdate: () => runPromise(desktopEffects.checkForUpdate),
   installUpdate: () => runPromise(desktopEffects.installUpdate),
   relaunch: () => runPromise(desktopEffects.relaunch),

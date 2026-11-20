@@ -96,12 +96,37 @@ function ProviderConnectDialog({ provider, onClose, onConnected }: ProviderConne
   const [state, setState] = useState<Step>({ step: "methods" });
   const [error, setError] = useState<ConnectError | null>(null);
   const [apiKeyInput, setApiKeyInput] = useState("");
+  const [baseUrlInput, setBaseUrlInput] = useState("");
+  const [baseUrlReady, setBaseUrlReady] = useState(false);
   const [oauthCodeInput, setOauthCodeInput] = useState("");
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
   const [externalCheck, setExternalCheck] = useState<ExternalCheck>({ state: "idle" });
   const connectExternalLogin = useExternalLogin();
   const [riskAccepted, setRiskAccepted] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setBaseUrlReady(false);
+    desktop
+      .getProviderBaseUrl(provider.id)
+      .then((baseURL) => {
+        if (active) setBaseUrlInput(baseURL ?? "");
+      })
+      .catch((err) => {
+        if (active) {
+          setError({
+            message: authErrorMessage(err) ?? "Couldn't read the saved API base URL.",
+          });
+        }
+      })
+      .finally(() => {
+        if (active) setBaseUrlReady(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [provider.id]);
 
   // Bumped whenever the user leaves a sign-in (back, another method, close), so
   // a request that finishes afterwards knows its flow was abandoned.
@@ -288,11 +313,15 @@ function ProviderConnectDialog({ provider, onClose, onConnected }: ProviderConne
   }
 
   async function saveApiKey() {
-    if (!apiKeyInput.trim()) return;
+    if (!apiKeyInput.trim() || !baseUrlReady) return;
     setSaving(true);
     setError(null);
     try {
-      await setApiKeyMutation.mutateAsync({ providerID: provider.id, key: apiKeyInput.trim() });
+      await setApiKeyMutation.mutateAsync({
+        providerID: provider.id,
+        key: apiKeyInput.trim(),
+        baseURL: baseUrlInput.trim() || null,
+      });
       if (alreadyConnected) finish();
     } catch (err) {
       captureProviderConnectFailure(provider.id, "api_key", err);
@@ -616,7 +645,7 @@ function ProviderConnectDialog({ provider, onClose, onConnected }: ProviderConne
                 }}
                 placeholder={meta?.placeholder ?? "API key..."}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" && apiKeyInput.trim() && !saving) {
+                  if (e.key === "Enter" && apiKeyInput.trim() && baseUrlReady && !saving) {
                     e.preventDefault();
                     saveApiKey();
                   }
@@ -626,12 +655,29 @@ function ProviderConnectDialog({ provider, onClose, onConnected }: ProviderConne
               />
               <button
                 onClick={saveApiKey}
-                disabled={saving || !apiKeyInput.trim()}
+                disabled={saving || !apiKeyInput.trim() || !baseUrlReady}
                 className="h-8 rounded bg-foreground px-3 text-xs font-medium text-background transition-opacity disabled:opacity-40"
               >
                 {saving ? "..." : "Save"}
               </button>
             </div>
+            <label className="block space-y-1">
+              <span className="text-xs text-muted-foreground">Custom API base URL (optional)</span>
+              <input
+                type="url"
+                value={baseUrlInput}
+                onChange={(event) => {
+                  setBaseUrlInput(event.target.value);
+                  setError(null);
+                }}
+                placeholder="https://api.example.com/v1"
+                disabled={!baseUrlReady || saving}
+                className="h-8 w-full rounded-md border bg-transparent px-2 font-mono text-xs placeholder:text-muted-foreground/40 focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50"
+              />
+              <span className="block text-xs leading-relaxed text-muted-foreground">
+                Use an endpoint compatible with this provider. Leave blank to use its default.
+              </span>
+            </label>
             {meta?.helpUrl && provider.id !== OPENCODE_GO.providerId && (
               <a
                 href={meta.helpUrl}

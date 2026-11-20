@@ -27,6 +27,10 @@ const api: DesktopApi = {
   loadConfig: () => ipcRenderer.invoke(channels.loadConfig),
   patchConfig: (patch: Partial<AppConfig>) => ipcRenderer.invoke(channels.patchConfig, patch),
   setSystemPrompt: (systemPrompt) => ipcRenderer.invoke(channels.setSystemPrompt, systemPrompt),
+  getProviderBaseUrl: (providerID) =>
+    ipcRenderer.invoke(channels.getProviderBaseUrl, providerID),
+  setProviderBaseUrl: (providerID, baseURL) =>
+    ipcRenderer.invoke(channels.setProviderBaseUrl, providerID, baseURL),
   checkForUpdate: () => ipcRenderer.invoke(channels.checkForUpdate),
   installUpdate: () => ipcRenderer.invoke(channels.installUpdate),
   relaunch: () => ipcRenderer.invoke(channels.relaunch),

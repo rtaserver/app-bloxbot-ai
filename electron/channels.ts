@@ -30,6 +30,8 @@ export const channels = {
   mainError: "app:main-error",
   mainErrorReady: "app:main-error-ready",
   setSystemPrompt: "config:set-system-prompt",
+  getProviderBaseUrl: "config:get-provider-base-url",
+  setProviderBaseUrl: "config:set-provider-base-url",
   readInstructions: "config:read-instructions",
   saveInstructions: "config:save-instructions",
   showSystemNotification: "app:show-system-notification",

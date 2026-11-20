@@ -7,6 +7,10 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+### Added
+
+- API-key connections can use a custom compatible base URL in Settings → Providers.
+
 ## [0.15.1] - 2026-11-06
 
 ### Changed

@@ -133,3 +133,60 @@ export function withBlender(
   config.agents.studio.system = agentSystem(systemPrompt, !!blender);
   return JSON.stringify(config, null, 2);
 }
+
+export function providerBaseUrl(contents: string, providerID: string): string | null {
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(providerID)) {
+    throw new Error("Provider ID is invalid");
+  }
+  const config = JSON.parse(contents);
+  const baseURL = config.providers?.[providerID]?.settings?.baseURL;
+  return typeof baseURL === "string" ? baseURL : null;
+}
+
+export function normalizeProviderBaseUrl(baseURL: string | null): string | null {
+  if (baseURL === null || !baseURL.trim()) return null;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(baseURL.trim());
+  } catch {
+    throw new Error("Enter a valid HTTP or HTTPS base URL");
+  }
+  if (
+    !["http:", "https:"].includes(parsed.protocol) ||
+    parsed.username ||
+    parsed.password ||
+    parsed.search ||
+    parsed.hash
+  ) {
+    throw new Error("Use an HTTP or HTTPS base URL without credentials, query, or fragment");
+  }
+  return parsed.toString().replace(/\/+$/, "");
+}
+
+export function withProviderBaseUrl(
+  contents: string,
+  providerID: string,
+  baseURL: string | null,
+): string {
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(providerID)) {
+    throw new Error("Provider ID is invalid");
+  }
+
+  const config = JSON.parse(contents);
+  config.providers ??= {};
+  const provider = (config.providers[providerID] ??= {});
+  provider.settings ??= {};
+
+  const normalized = normalizeProviderBaseUrl(baseURL);
+  if (normalized === null) {
+    delete provider.settings.baseURL;
+    if (Object.keys(provider.settings).length === 0) delete provider.settings;
+    if (Object.keys(provider).length === 0) delete config.providers[providerID];
+    if (Object.keys(config.providers).length === 0) delete config.providers;
+  } else {
+    provider.settings.baseURL = normalized;
+  }
+
+  return JSON.stringify(config, null, 2);
+}
