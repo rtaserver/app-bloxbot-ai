@@ -399,7 +399,7 @@ describe("User journeys", () => {
     }
   });
 
-  it("links to Paralov, Studs.gg and the legal pages from About", async () => {
+  it("links to rtaserver, Studs.gg and the legal pages from About", async () => {
     const queryClient = createQueryClient();
     seedReadyState(queryClient, { detailedAnalytics: "disabled", analyticsNoticeVersion: 2 });
 
@@ -411,7 +411,7 @@ describe("User journeys", () => {
       "?utm_source=bloxbot&utm_medium=desktop_app&utm_campaign=app_links&utm_content=about";
     for (const [name, url] of [
       ["Website", "https://bloxbot.ai/"],
-      ["Paralov", "https://paralov.com/"],
+      ["rtaserver", "https://rtaserver.com/"],
       ["Studs.gg", "https://studs.gg/"],
       ["Privacy Policy", "https://bloxbot.ai/privacy"],
       ["Terms of Service", "https://bloxbot.ai/terms"],

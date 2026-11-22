@@ -1,7 +1,7 @@
 {
   "name": "bloxbot",
   "private": true,
-  "version": "0.15.1",
+  "version": "0.15.2",
   "description": "AI-assisted Roblox development from a secure desktop app",
   "type": "module",
   "main": "dist-electron/main/main.js",
@@ -13,7 +13,7 @@
   "homepage": "https://bloxbot.ai",
   "repository": {
     "type": "git",
-    "url": "https://github.com/paralov/app-bloxbot-ai.git"
+    "url": "https://github.com/rtaserver/app-bloxbot-ai.git"
   },
   "scripts": {
     "dev": "vite",

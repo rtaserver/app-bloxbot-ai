@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 
-const REPOSITORY_URL = "https://github.com/paralov/app-bloxbot-ai";
+const REPOSITORY_URL = "https://github.com/rtaserver/app-bloxbot-ai";
 
 export function releaseAssetNames(version: string): string[] {
   return [

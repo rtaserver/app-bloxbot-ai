@@ -3,7 +3,7 @@ import { desktop } from "@/lib/desktop";
 import { isWindowFocused, notify } from "@/lib/notifications";
 
 export const STAR_CALLOUT_PROMPTS = 3;
-const REPOSITORY_URL = "https://github.com/paralov/app-bloxbot-ai";
+const REPOSITORY_URL = "https://github.com/rtaserver/app-bloxbot-ai";
 const COUNT_WAIT_MS = 5000;
 let writes: Promise<void> = Promise.resolve();
 const counting = new Set<Promise<void>>();

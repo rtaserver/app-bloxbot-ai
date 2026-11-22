@@ -33,7 +33,15 @@ jobs:
     runs-on: ${{ matrix.platform }}
     env:
       VITE_POSTHOG_PROJECT_TOKEN: ${{ vars.POSTHOG_PROJECT_TOKEN }}
-      SIGN_WINDOWS: ${{ inputs.sign-windows && startsWith(matrix.platform, 'windows') }}
+      SIGN_WINDOWS: >-
+        ${{ inputs.sign-windows && startsWith(matrix.platform, 'windows') &&
+        vars.AZURE_CLIENT_ID != '' && vars.AZURE_TENANT_ID != '' &&
+        vars.AZURE_SUBSCRIPTION_ID != '' && vars.AZURE_SIGNING_ENDPOINT != '' &&
+        vars.AZURE_SIGNING_ACCOUNT != '' && vars.AZURE_SIGNING_PROFILE != '' }}
+      SIGN_MACOS: >-
+        ${{ startsWith(matrix.platform, 'macos') && github.event_name != 'pull_request' &&
+        secrets.APPLE_CERTIFICATE != '' && secrets.APPLE_CERTIFICATE_PASSWORD != '' &&
+        secrets.APPLE_ID != '' && secrets.APPLE_PASSWORD != '' && secrets.APPLE_TEAM_ID != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -63,7 +71,7 @@ jobs:
       # electron-builder's own temporary keychain can no longer be unlocked on the
       # macos-26 runner image, so import the certificate into a keychain we manage.
       - name: Import macOS signing certificate
-        if: startsWith(matrix.platform, 'macos') && github.event_name != 'pull_request'
+        if: env.SIGN_MACOS == 'true'
         shell: bash
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
@@ -82,6 +90,10 @@ jobs:
           rm "$certificate"
           security find-identity -v -p codesigning "$keychain"
           echo "CSC_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
+
+      - name: Skip macOS signing
+        if: startsWith(matrix.platform, 'macos') && github.event_name != 'pull_request' && env.SIGN_MACOS != 'true'
+        run: echo "::notice::Apple signing credentials are incomplete or unavailable; packaging an unsigned macOS build."
 
       # Windows signing uses Azure Artifact Signing (see release.yml for the Azure
       # resources). The Entra app only trusts OIDC tokens for refs/heads/main.
@@ -108,6 +120,10 @@ jobs:
             fi
           done
 
+      - name: Skip Windows signing
+        if: inputs.sign-windows && startsWith(matrix.platform, 'windows') && env.SIGN_WINDOWS != 'true'
+        run: echo "::notice::Azure Artifact Signing variables are incomplete or unavailable; packaging an unsigned Windows build."
+
       # Logs the Azure CLI in with the GitHub OIDC token. No client secret exists.
       - name: Log in to Azure
         if: env.SIGN_WINDOWS == 'true'
@@ -128,9 +144,9 @@ jobs:
       - name: Package application
         shell: bash
         env:
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_ID: ${{ env.SIGN_MACOS == 'true' && secrets.APPLE_ID || '' }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ env.SIGN_MACOS == 'true' && secrets.APPLE_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ env.SIGN_MACOS == 'true' && secrets.APPLE_TEAM_ID || '' }}
           AZURE_SIGNING_ENDPOINT: ${{ vars.AZURE_SIGNING_ENDPOINT }}
           AZURE_SIGNING_ACCOUNT: ${{ vars.AZURE_SIGNING_ACCOUNT }}
           AZURE_SIGNING_PROFILE: ${{ vars.AZURE_SIGNING_PROFILE }}
@@ -138,7 +154,7 @@ jobs:
           sign_args=()
           if [[ "$SIGN_WINDOWS" == "true" ]]; then
             sign_args=(
-              "-c.win.azureSignOptions.publisherName=Paralov AS"
+              "-c.win.azureSignOptions.publisherName=rtaserver AS"
               "-c.win.azureSignOptions.endpoint=${AZURE_SIGNING_ENDPOINT}"
               "-c.win.azureSignOptions.codeSigningAccountName=${AZURE_SIGNING_ACCOUNT}"
               "-c.win.azureSignOptions.certificateProfileName=${AZURE_SIGNING_PROFILE}"
@@ -160,8 +176,8 @@ jobs:
             $signature = Get-AuthenticodeSignature -FilePath $file.FullName
             $subject = $signature.SignerCertificate.Subject
             Write-Host "$($file.Name): $($signature.Status), signer: $subject, timestamped: $($null -ne $signature.TimeStamperCertificate)"
-            if ($signature.Status -ne 'Valid' -or $subject -notmatch '(^|, )O=Paralov AS(,|$)' -or $null -eq $signature.TimeStamperCertificate) {
-              Write-Host "::error file=$($file.Name)::Not validly signed and timestamped by Paralov AS ($($signature.StatusMessage))"
+            if ($signature.Status -ne 'Valid' -or $subject -notmatch '(^|, )O=rtaserver AS(,|$)' -or $null -eq $signature.TimeStamperCertificate) {
+              Write-Host "::error file=$($file.Name)::Not validly signed and timestamped by rtaserver AS ($($signature.StatusMessage))"
               $failed = $true
             }
           }

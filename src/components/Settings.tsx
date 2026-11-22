@@ -1180,7 +1180,7 @@ function PrivacyDetails() {
 type UpdateCheckStatus = "idle" | "checking" | "available" | "downloading" | "up-to-date" | "error";
 
 const ABOUT_LINKS = [
-  { name: "Paralov", url: appLink("https://paralov.com", "about"), icon: Building2 },
+  { name: "rtaserver", url: appLink("https://rtaserver.com", "about"), icon: Building2 },
   { name: "Studs.gg", url: appLink("https://studs.gg", "about"), icon: Globe },
   { name: "Privacy Policy", url: appLink(PRIVACY_POLICY_URL, "about"), icon: Shield },
   { name: "Terms of Service", url: appLink(TERMS_URL, "about"), icon: FileText },
@@ -1407,7 +1407,7 @@ function AboutTab({ appVersion }: { appVersion: string | null }) {
             Website
           </a>
           <a
-            href="https://github.com/paralov/app-bloxbot-ai"
+            href="https://github.com/rtaserver/app-bloxbot-ai"
             target="_blank"
             rel="noreferrer"
             className="flex h-9 w-full items-center gap-2 rounded-lg border bg-card px-3.5 text-xs transition-colors hover:bg-accent"

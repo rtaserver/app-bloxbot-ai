@@ -2,7 +2,7 @@
 
 Build Roblox games by describing what you want.
 
-**[Download](https://github.com/paralov/app-bloxbot-ai/releases/latest)** | **[Website](https://bloxbot.ai)**
+**[Download](https://github.com/rtaserver/app-bloxbot-ai/releases/latest)** | **[Website](https://bloxbot.ai)**
 
 BloxBot is a free, open-source desktop app that connects AI models to Roblox Studio. It can read your place, write scripts, build UI and change objects while you watch. It uses [Studio's official MCP server](https://create.roblox.com/docs/studio/mcp), so there's no plugin to install.
 
@@ -19,7 +19,7 @@ Roblox Studio can work with AI tools, but getting there usually means setting up
 
 ## Get started
 
-1. [Download BloxBot](https://github.com/paralov/app-bloxbot-ai/releases/latest) for macOS (Apple Silicon), Windows or Debian/Ubuntu.
+1. [Download BloxBot](https://github.com/rtaserver/app-bloxbot-ai/releases/latest) for macOS (Apple Silicon), Windows or Debian/Ubuntu.
 2. Open a place in Roblox Studio.
 3. In Studio, open **Assistant** settings (three-dot menu) → **MCP Servers** and turn on **Studio as MCP server**.
 4. Open BloxBot and start building. Add your own models any time in Settings → Providers.
@@ -28,7 +28,7 @@ On Windows, SmartScreen may warn about a new release. Click "More info", then "R
 
 ## Contributing
 
-Bug reports and pull requests are welcome. For anything big, [open an issue](https://github.com/paralov/app-bloxbot-ai/issues) first so we can talk it through.
+Bug reports and pull requests are welcome. For anything big, [open an issue](https://github.com/rtaserver/app-bloxbot-ai/issues) first so we can talk it through.
 
 You'll need [Node.js](https://nodejs.org/) 22+ and [pnpm](https://pnpm.io/) 10+.
 
