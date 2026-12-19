@@ -13,12 +13,20 @@ const model = (id: string, name: string, providerId: string, providerName: strin
   status: "active",
 });
 
+const custom = {
+  id: "custom-my-ai",
+  name: "My AI",
+  baseURL: "https://api.example.com/v1",
+  model: "model-one",
+};
+
 vi.mock("@/hooks/useProviders", () => ({
   useAllProviders: () => [
     { id: "anthropic", name: "Anthropic", source: "api", models: {} },
     { id: "openai", name: "OpenAI", source: "custom", models: {} },
+    { id: custom.id, name: custom.name, source: "api", models: {} },
   ],
-  useConnectedProviders: () => ["anthropic"],
+  useConnectedProviders: () => ["anthropic", custom.id],
   useAllModels: () => [
     model("opus", "Claude Opus", "anthropic", "Anthropic"),
     model("haiku", "Claude Haiku", "anthropic", "Anthropic"),
@@ -26,6 +34,7 @@ vi.mock("@/hooks/useProviders", () => ({
   ],
   useAuthMethods: () => ({}),
   useProviderList: () => undefined,
+  useCustomProviders: () => [custom],
 }));
 vi.mock("@/providers/PreferencesProvider", () => ({
   usePreferences: () => ({
@@ -87,5 +96,32 @@ describe("Settings: providers and their models", () => {
     expect(screen.getByText("Claude Haiku")).toBeInTheDocument();
     expect(screen.queryByText("Claude Opus")).not.toBeInTheDocument();
     expect(screen.queryByText("OpenAI")).not.toBeInTheDocument();
+  });
+
+  it("shows a custom provider's endpoint and lets you edit or delete it", async () => {
+    open();
+    await screen.findByRole("heading", { name: "Providers" });
+    expect(screen.getByText("My AI")).toBeInTheDocument();
+    expect(screen.getByText("https://api.example.com/v1")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.getByRole("dialog", { name: "Edit custom provider" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Name")).toHaveValue("My AI");
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(screen.getByRole("dialog", { name: "Delete custom provider" })).toBeInTheDocument();
+    expect(screen.getByText(/Delete My AI\?/)).toBeInTheDocument();
+  });
+
+  it("opens a blank form from Add custom provider", async () => {
+    open();
+    await screen.findByRole("heading", { name: "Providers" });
+    fireEvent.click(screen.getByRole("button", { name: "Add custom provider" }));
+
+    expect(screen.getByRole("dialog", { name: "Add custom provider" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Name")).toHaveValue("");
+    expect(screen.getByLabelText("API Key")).toBeInTheDocument();
   });
 });

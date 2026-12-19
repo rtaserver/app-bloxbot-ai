@@ -9,6 +9,7 @@ export const qk = {
   goal: (id: string) => ["sessions", id, "goal"] as const,
   statuses: ["session-statuses"] as const,
   providers: ["providers"] as const,
+  customProviders: ["custom-providers"] as const,
   commands: ["commands"] as const,
   questions: (id: string) => ["sessions", id, "questions"] as const,
   permissions: (id: string) => ["sessions", id, "permissions"] as const,

@@ -1,6 +1,6 @@
 import { type ChildProcessWithoutNullStreams, exec, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { Context, Data, Duration, Effect, Layer, Option, Schedule, type Scope } from "effect";
@@ -8,7 +8,7 @@ import { networkConnections, type Systeminformation } from "systeminformation";
 
 import type { OpenCodeInfo, OpenCodeStartupProgress } from "../../src/types/desktop";
 import type { blenderMcpServerConfig } from "./BlenderTools";
-import { createOpenCodeConfig, OPENCODE_ISOLATION_ENV } from "../opencodeConfig";
+import { createOpenCodeConfig, existingProviders, OPENCODE_ISOLATION_ENV } from "../opencodeConfig";
 import { loadShellPath } from "../shellEnv";
 import { ensureFolder, workspaceFailureReason } from "../workspaceFolders";
 import {
@@ -647,12 +647,12 @@ function prepareOpenCode(
     );
     const systemPrompt = options.loadSystemPrompt ? yield* options.loadSystemPrompt() : null;
     const blender = options.loadBlenderServer ? yield* options.loadBlenderServer() : null;
-    const config = createOpenCodeConfig(broker.info, systemPrompt, blender);
+    const configFile = join(configDirectory, "opencode.json");
+    const previous = yield* Effect.promise(() => readFile(configFile, "utf8").catch(() => null));
+    const providers = existingProviders(previous);
+    const config = createOpenCodeConfig(broker.info, systemPrompt, blender, providers);
     yield* fileOperation("Failed to write the OpenCode configuration", () =>
-      writeFile(
-        join(configDirectory, "opencode.json"),
-        JSON.stringify(config, null, 2),
-      ),
+      writeFile(configFile, JSON.stringify(config, null, 2)),
     );
 
     const password = yield* Effect.try({

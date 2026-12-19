@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import type { CustomProvider, CustomProviderInput } from "../lib/customProvider";
 import type {
   ExplorerDetailsRequest,
   ExplorerEdit,
@@ -184,6 +185,9 @@ export interface DesktopApi {
   setSystemPrompt(systemPrompt: string | null): Promise<void>;
   getProviderBaseUrl(providerID: string): Promise<string | null>;
   setProviderBaseUrl(providerID: string, baseURL: string | null): Promise<void>;
+  getCustomProviders(): Promise<CustomProvider[]>;
+  saveCustomProvider(input: CustomProviderInput): Promise<CustomProvider>;
+  removeCustomProvider(providerID: string): Promise<void>;
   checkForUpdate(): Promise<UpdateInfo | null>;
   installUpdate(): Promise<void>;
   relaunch(): Promise<void>;

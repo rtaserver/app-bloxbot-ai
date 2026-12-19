@@ -1,5 +1,10 @@
 import { Data, Effect, Schema } from "effect";
 import {
+  type CustomProvider,
+  type CustomProviderInput,
+  CustomProviderSchema,
+} from "@/lib/customProvider";
+import {
   type ExplorerDetailsRequest,
   type ExplorerEdit,
   type ExplorerEditResult,
@@ -76,6 +81,11 @@ interface DesktopEffects {
     providerID: string,
     baseURL: string | null,
   ) => Effect.Effect<void, DesktopError>;
+  readonly getCustomProviders: Effect.Effect<CustomProvider[], DesktopError>;
+  readonly saveCustomProvider: (
+    input: CustomProviderInput,
+  ) => Effect.Effect<CustomProvider, DesktopError>;
+  readonly removeCustomProvider: (providerID: string) => Effect.Effect<void, DesktopError>;
   readonly checkForUpdate: Effect.Effect<UpdateInfo | null, DesktopError>;
   readonly installUpdate: Effect.Effect<void, DesktopError>;
   readonly relaunch: Effect.Effect<void, DesktopError>;
@@ -161,6 +171,11 @@ const browserEffects: DesktopEffects = {
   getProviderBaseUrl: () => Effect.succeed(null),
   setProviderBaseUrl: () =>
     Effect.fail(new DesktopError({ message: "Custom provider URLs require the desktop app." })),
+  getCustomProviders: Effect.succeed([]),
+  saveCustomProvider: () =>
+    Effect.fail(new DesktopError({ message: "Custom providers require the desktop app." })),
+  removeCustomProvider: () =>
+    Effect.fail(new DesktopError({ message: "Custom providers require the desktop app." })),
   checkForUpdate: Effect.succeed(null),
   installUpdate: Effect.fail(
     new DesktopError({ message: "Updates are only available in the desktop app." }),
@@ -264,6 +279,20 @@ function makeBridgeEffects(api: DesktopApi): DesktopEffects {
       invoke("Failed to save the provider base URL", () =>
         api.setProviderBaseUrl(providerID, baseURL),
       ),
+    getCustomProviders: invoke("Failed to read custom providers", () =>
+      api.getCustomProviders(),
+    ).pipe(
+      decodeBridgeValue(
+        "Custom providers are invalid",
+        Schema.mutable(Schema.Array(CustomProviderSchema)),
+      ),
+    ),
+    saveCustomProvider: (input) =>
+      invoke("Failed to save the custom provider", () => api.saveCustomProvider(input)).pipe(
+        decodeBridgeValue("Custom provider is invalid", CustomProviderSchema),
+      ),
+    removeCustomProvider: (providerID) =>
+      invoke("Failed to remove the custom provider", () => api.removeCustomProvider(providerID)),
     checkForUpdate: invoke("Failed to check for updates", () => api.checkForUpdate()).pipe(
       decodeBridgeValue("Update information is invalid", Schema.NullOr(UpdateInfoSchema)),
     ),
@@ -326,10 +355,12 @@ export const desktop: DesktopApi = {
   loadConfig: () => runPromise(desktopEffects.loadConfig),
   patchConfig: (patch) => runPromise(desktopEffects.patchConfig(patch)),
   setSystemPrompt: (systemPrompt) => runPromise(desktopEffects.setSystemPrompt(systemPrompt)),
-  getProviderBaseUrl: (providerID) =>
-    runPromise(desktopEffects.getProviderBaseUrl(providerID)),
+  getProviderBaseUrl: (providerID) => runPromise(desktopEffects.getProviderBaseUrl(providerID)),
   setProviderBaseUrl: (providerID, baseURL) =>
     runPromise(desktopEffects.setProviderBaseUrl(providerID, baseURL)),
+  getCustomProviders: () => runPromise(desktopEffects.getCustomProviders),
+  saveCustomProvider: (input) => runPromise(desktopEffects.saveCustomProvider(input)),
+  removeCustomProvider: (providerID) => runPromise(desktopEffects.removeCustomProvider(providerID)),
   checkForUpdate: () => runPromise(desktopEffects.checkForUpdate),
   installUpdate: () => runPromise(desktopEffects.installUpdate),
   relaunch: () => runPromise(desktopEffects.relaunch),

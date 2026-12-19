@@ -1,7 +1,18 @@
 import { win32 } from "node:path";
 
+import {
+  cleanCustomProviderInput,
+  CUSTOM_PROVIDER_ID_PREFIX,
+  CUSTOM_PROVIDER_PACKAGE,
+  type CustomProvider,
+  type CustomProviderInput,
+  isValidProviderId,
+  normalizeProviderBaseUrl,
+} from "../src/lib/customProvider";
 import { STUDIO_MCP_SERVER_NAME } from "../src/lib/studioMcp";
 import { DEFAULT_SYSTEM_PROMPT } from "../src/lib/systemPrompt";
+
+export { normalizeProviderBaseUrl };
 
 export const BLENDER_MCP_SERVER_NAME = "blender";
 
@@ -73,6 +84,7 @@ export function createOpenCodeConfig(
   broker: { url: string },
   systemPrompt?: string | null,
   blender?: McpLocalServer | null,
+  providers?: Record<string, unknown> | null,
 ) {
   return {
     // Keep OpenCode's standard automatic context compaction enabled for long sessions.
@@ -100,6 +112,8 @@ export function createOpenCodeConfig(
     ]),
     // OpenCode would otherwise load skills from ~/.claude and ~/.agents, which belong to other tools.
     plugins: ["*", "-opencode.config.compatibility"],
+    // Custom providers and per-provider base URLs live in opencode.json and must survive a restart.
+    ...(providers && Object.keys(providers).length > 0 ? { providers } : {}),
     default_agent: "studio",
     agents: {
       studio: {
@@ -134,34 +148,45 @@ export function withBlender(
   return JSON.stringify(config, null, 2);
 }
 
-export function providerBaseUrl(contents: string, providerID: string): string | null {
-  if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(providerID)) {
-    throw new Error("Provider ID is invalid");
-  }
-  const config = JSON.parse(contents);
-  const baseURL = config.providers?.[providerID]?.settings?.baseURL;
-  return typeof baseURL === "string" ? baseURL : null;
+type JsonRecord = Record<string, unknown>;
+
+function isRecord(value: unknown): value is JsonRecord {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-export function normalizeProviderBaseUrl(baseURL: string | null): string | null {
-  if (baseURL === null || !baseURL.trim()) return null;
+function hasOwn(record: JsonRecord, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(record, key);
+}
 
-  let parsed: URL;
+function providersOf(config: JsonRecord): JsonRecord | null {
+  return isRecord(config.providers) ? config.providers : null;
+}
+
+/** The providers already in opencode.json, kept when BloxBot rewrites its generated config. */
+export function existingProviders(contents: string | null): Record<string, unknown> | undefined {
+  if (!contents) return undefined;
   try {
-    parsed = new URL(baseURL.trim());
+    const config = JSON.parse(contents) as unknown;
+    if (!isRecord(config)) return undefined;
+    const providers = providersOf(config);
+    return providers ?? undefined;
   } catch {
-    throw new Error("Enter a valid HTTP or HTTPS base URL");
+    return undefined;
   }
-  if (
-    !["http:", "https:"].includes(parsed.protocol) ||
-    parsed.username ||
-    parsed.password ||
-    parsed.search ||
-    parsed.hash
-  ) {
-    throw new Error("Use an HTTP or HTTPS base URL without credentials, query, or fragment");
+}
+
+export function providerBaseUrl(contents: string, providerID: string): string | null {
+  if (!isValidProviderId(providerID)) {
+    throw new Error("Provider ID is invalid");
   }
-  return parsed.toString().replace(/\/+$/, "");
+  const config = JSON.parse(contents) as unknown;
+  if (!isRecord(config)) return null;
+  const providers = providersOf(config);
+  if (!providers || !hasOwn(providers, providerID)) return null;
+  const provider = providers[providerID];
+  if (!isRecord(provider) || !isRecord(provider.settings)) return null;
+  const baseURL = provider.settings.baseURL;
+  return typeof baseURL === "string" ? baseURL : null;
 }
 
 export function withProviderBaseUrl(
@@ -169,24 +194,135 @@ export function withProviderBaseUrl(
   providerID: string,
   baseURL: string | null,
 ): string {
-  if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(providerID)) {
+  if (!isValidProviderId(providerID)) {
     throw new Error("Provider ID is invalid");
   }
 
-  const config = JSON.parse(contents);
-  config.providers ??= {};
-  const provider = (config.providers[providerID] ??= {});
-  provider.settings ??= {};
+  const config = JSON.parse(contents) as JsonRecord;
+  if (!isRecord(config.providers)) config.providers = {};
+  const providers = config.providers as JsonRecord;
+  const provider =
+    hasOwn(providers, providerID) && isRecord(providers[providerID])
+      ? (providers[providerID] as JsonRecord)
+      : {};
+  providers[providerID] = provider;
+  if (!isRecord(provider.settings)) provider.settings = {};
+  const settings = provider.settings as JsonRecord;
 
   const normalized = normalizeProviderBaseUrl(baseURL);
   if (normalized === null) {
-    delete provider.settings.baseURL;
-    if (Object.keys(provider.settings).length === 0) delete provider.settings;
-    if (Object.keys(provider).length === 0) delete config.providers[providerID];
-    if (Object.keys(config.providers).length === 0) delete config.providers;
+    delete settings.baseURL;
+    if (Object.keys(settings).length === 0) delete provider.settings;
+    if (Object.keys(provider).length === 0) delete providers[providerID];
+    if (Object.keys(providers).length === 0) delete config.providers;
   } else {
-    provider.settings.baseURL = normalized;
+    settings.baseURL = normalized;
   }
 
+  return JSON.stringify(config, null, 2);
+}
+
+function isCustomProviderEntry(id: string, entry: unknown): entry is JsonRecord {
+  return (
+    id.startsWith(CUSTOM_PROVIDER_ID_PREFIX) &&
+    isRecord(entry) &&
+    entry.package === CUSTOM_PROVIDER_PACKAGE
+  );
+}
+
+function customProviderFromEntry(id: string, entry: JsonRecord): CustomProvider {
+  const settings = isRecord(entry.settings) ? entry.settings : {};
+  const models = isRecord(entry.models) ? Object.keys(entry.models) : [];
+  return {
+    id,
+    name: typeof entry.name === "string" && entry.name.trim() ? entry.name : id,
+    baseURL: typeof settings.baseURL === "string" ? settings.baseURL : "",
+    model: models[0] ?? "",
+  };
+}
+
+/** Custom providers BloxBot created, read back from OpenCode's configuration. */
+export function customProviders(contents: string): CustomProvider[] {
+  const config = JSON.parse(contents) as unknown;
+  if (!isRecord(config)) return [];
+  const providers = providersOf(config);
+  if (!providers) return [];
+  return Object.entries(providers)
+    .filter(([id, entry]) => isCustomProviderEntry(id, entry))
+    .map(([id, entry]) => customProviderFromEntry(id, entry as JsonRecord))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function customProviderSlug(name: string): string {
+  const slug = name
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+  return slug || "provider";
+}
+
+function newCustomProviderId(providers: JsonRecord, name: string): string {
+  const base = `${CUSTOM_PROVIDER_ID_PREFIX}${customProviderSlug(name)}`;
+  let id = base;
+  for (let suffix = 2; hasOwn(providers, id); suffix += 1) id = `${base}-${suffix}`;
+  return id;
+}
+
+/**
+ * Adds or updates a custom provider in opencode.json. Its API key is saved separately by OpenCode,
+ * so the config only holds the name, compatible endpoint, and model to use.
+ */
+export function saveCustomProvider(
+  contents: string,
+  input: CustomProviderInput,
+): { contents: string; provider: CustomProvider } {
+  const clean = cleanCustomProviderInput(input);
+  const config = JSON.parse(contents) as unknown;
+  if (!isRecord(config)) throw new Error("OpenCode configuration is invalid");
+  if (config.providers === undefined) config.providers = {};
+  if (!isRecord(config.providers)) throw new Error("OpenCode configuration is invalid");
+  const providers = config.providers;
+  const requestedId = clean.id;
+  let id: string;
+
+  if (requestedId !== undefined) {
+    if (!isCustomProviderEntry(requestedId, providers[requestedId])) {
+      throw new Error("Custom provider not found");
+    }
+    id = requestedId;
+  } else {
+    id = newCustomProviderId(providers, clean.name);
+  }
+
+  const existingEntry = hasOwn(providers, id) ? providers[id] : undefined;
+  const existing = isRecord(existingEntry) ? existingEntry : {};
+  const settings = isRecord(existing.settings) ? existing.settings : {};
+  providers[id] = {
+    ...existing,
+    name: clean.name,
+    package: CUSTOM_PROVIDER_PACKAGE,
+    settings: { ...settings, baseURL: clean.baseURL },
+    models: { [clean.model]: { name: clean.model } },
+  };
+
+  return {
+    contents: JSON.stringify(config, null, 2),
+    provider: { id, name: clean.name, baseURL: clean.baseURL, model: clean.model },
+  };
+}
+
+export function removeCustomProvider(contents: string, providerID: string): string {
+  if (!isValidProviderId(providerID)) throw new Error("Provider ID is invalid");
+  const config = JSON.parse(contents) as unknown;
+  if (!isRecord(config)) throw new Error("OpenCode configuration is invalid");
+  const providers = providersOf(config);
+  if (!providers || !isCustomProviderEntry(providerID, providers[providerID])) {
+    throw new Error("Custom provider not found");
+  }
+  delete providers[providerID];
+  if (Object.keys(providers).length === 0) delete config.providers;
   return JSON.stringify(config, null, 2);
 }

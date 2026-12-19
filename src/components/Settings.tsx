@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { Box, Building2, ChevronRight, FileText, Globe, Search, Shield } from "lucide-react";
+import { Box, Building2, ChevronRight, FileText, Globe, Plus, Search, Shield } from "lucide-react";
 import posthog from "posthog-js/dist/module.full.no-external.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import CustomProviderDialog, {
+  DeleteCustomProviderDialog,
+} from "@/components/CustomProviderDialog";
 import ProviderCheckPopover from "@/components/ProviderCheckPopover";
 import ProviderConnectDialog from "@/components/ProviderConnectDialog";
 import ProviderLogo from "@/components/ProviderLogo";
@@ -16,6 +19,7 @@ import {
   useAllProviders,
   useAuthMethods,
   useConnectedProviders,
+  useCustomProviders,
   useProviderList,
 } from "@/hooks/useProviders";
 import { useAnyChatBusy } from "@/hooks/useSessionStatuses";
@@ -23,6 +27,7 @@ import { analyticsDeviceId, analyticsProperties } from "@/lib/analytics";
 import { appLink } from "@/lib/appLink";
 import { playChime } from "@/lib/chime";
 import { type AppConfig, loadConfig } from "@/lib/config";
+import type { CustomProvider } from "@/lib/customProvider";
 import { desktop } from "@/lib/desktop";
 import { canOpenNotificationSettings, notify, openNotificationSettings } from "@/lib/notifications";
 import type { Model } from "@/lib/opencode/types";
@@ -308,10 +313,14 @@ function ProvidersTab() {
   const allProviders = useAllProviders();
   const connectedProviders = useConnectedProviders();
   const authMethods = useAuthMethods();
+  const customProviders = useCustomProviders();
   const disconnectMutation = useDisconnectProvider();
 
   const [connecting, setConnecting] = useState<ProviderInfo | null>(null);
   const [disconnecting, setDisconnecting] = useState<string | null>(null);
+  const [addingCustom, setAddingCustom] = useState(false);
+  const [editingCustom, setEditingCustom] = useState<CustomProvider | null>(null);
+  const [deletingCustom, setDeletingCustom] = useState<CustomProvider | null>(null);
   const [query, setQuery] = useState("");
   const [checks, setChecks] = useState<Record<string, "checking" | ProviderCheckResult>>({});
   const checkMutation = useCheckProvider();
@@ -403,6 +412,15 @@ function ProvidersTab() {
     }
   }
 
+  const customById = useMemo(
+    () => new Map(customProviders.map((provider) => [provider.id, provider])),
+    [customProviders],
+  );
+  const displayNameFor = useCallback(
+    (provider: ProviderInfo) => customById.get(provider.id)?.name ?? providerDisplayName(provider),
+    [customById],
+  );
+
   const needle = query.trim().toLowerCase();
   const matches = useCallback(
     (p: ProviderInfo, label = p.name) =>
@@ -426,8 +444,29 @@ function ProvidersTab() {
   const connected = allProviders.filter(
     (p) =>
       connectedProviders.includes(p.id) &&
-      (matches(p, providerDisplayName(p)) || (needle && matchingModels(p.id).length > 0)),
+      (matches(p, displayNameFor(p)) || (needle && matchingModels(p.id).length > 0)),
   );
+
+  function handleCustomSaved(provider: CustomProvider) {
+    forgetCheck(provider.id);
+    setExpanded((current) => new Set([...current, provider.id]));
+    setAddingCustom(false);
+    setEditingCustom(null);
+    notify.success(`${provider.name} saved`, {
+      name: "provider_connected",
+      action: {
+        label: "Check it works",
+        onClick: () => setCheckPickerFor(provider.id),
+      },
+    });
+  }
+
+  function handleCustomDeleted(provider: CustomProvider) {
+    forgetCheck(provider.id);
+    setDeletingCustom(null);
+    if (editingCustom?.id === provider.id) setEditingCustom(null);
+    notify.success(`${provider.name} deleted`);
+  }
 
   const goProvider = allProviders.find((p) => p.id === OPENCODE_GO.providerId);
   const recommendGo =
@@ -451,7 +490,8 @@ function ProvidersTab() {
     for (const p of allProviders) {
       // With only the free models connected, Zen is still offered as its own
       // provider: a key turns the same OpenCode provider into a Zen account.
-      if ((connectedProviders.includes(p.id) && !isFreeZen(p)) || !matches(p)) continue;
+      if ((connectedProviders.includes(p.id) && !isFreeZen(p)) || !matches(p, displayNameFor(p)))
+        continue;
       // The recommendation card already offers Go.
       if (recommendGo && p.id === OPENCODE_GO.providerId) continue;
       if (POPULAR_PROVIDERS.includes(p.id)) {
@@ -461,23 +501,42 @@ function ProvidersTab() {
       }
     }
     pop.sort((a, b) => POPULAR_PROVIDERS.indexOf(a.id) - POPULAR_PROVIDERS.indexOf(b.id));
-    oth.sort((a, b) => a.name.localeCompare(b.name));
+    oth.sort((a, b) => displayNameFor(a).localeCompare(displayNameFor(b)));
     return { popular: pop, others: oth };
-  }, [allProviders, connectedProviders, matches, recommendGo]);
+  }, [allProviders, connectedProviders, displayNameFor, matches, recommendGo]);
 
   const nothingMatches =
     allProviders.length > 0 && connected.length + popular.length + others.length === 0;
 
   function renderAvailable(provider: ProviderInfo) {
+    const custom = customById.get(provider.id);
     return (
       <div key={provider.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
         <ProviderLogo providerId={provider.id} />
         <div className="min-w-[7rem] flex-1">
-          <div className="truncate text-sm font-medium">{provider.name}</div>
+          <div className="truncate text-sm font-medium">{displayNameFor(provider)}</div>
           <div className="truncate text-xs text-muted-foreground">
             {connectHint(provider.id, authMethods[provider.id])}
           </div>
         </div>
+        {custom && (
+          <>
+            <button
+              type="button"
+              onClick={() => setEditingCustom(custom)}
+              className="shrink-0 whitespace-nowrap text-xs text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Edit
+            </button>
+            <button
+              type="button"
+              onClick={() => setDeletingCustom(custom)}
+              className="shrink-0 whitespace-nowrap text-xs text-muted-foreground transition-colors hover:text-red-600"
+            >
+              Delete
+            </button>
+          </>
+        )}
         <button
           onClick={() =>
             provider.id === OPENCODE_GO.providerId ? setUpGo("list") : setConnecting(provider)
@@ -492,7 +551,17 @@ function ProvidersTab() {
 
   return (
     <div className="mx-auto w-full max-w-md px-4 py-6 @xl:px-6 @xl:py-8">
-      <h4 className="text-lg font-medium text-foreground">Providers</h4>
+      <div className="flex items-center justify-between gap-2">
+        <h4 className="text-lg font-medium text-foreground">Providers</h4>
+        <button
+          type="button"
+          onClick={() => setAddingCustom(true)}
+          className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border bg-card px-2.5 text-xs font-medium transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        >
+          <Plus aria-hidden="true" size={12} />
+          Add custom provider
+        </button>
+      </div>
 
       {allProviders.length > 0 && (
         <div className="relative mt-5">
@@ -546,8 +615,10 @@ function ProvidersTab() {
           <div className="divide-y rounded-lg border bg-card">
             {connected.map((provider) => {
               const check = checks[provider.id];
+              const custom = customById.get(provider.id);
+              const displayName = displayNameFor(provider);
               const models = modelsByProvider.get(provider.id) ?? [];
-              const nameMatches = matches(provider, providerDisplayName(provider));
+              const nameMatches = matches(provider, displayName);
               const listed = needle && !nameMatches ? matchingModels(provider.id) : models;
               const modelsOpen = expanded.has(provider.id) || (!!needle && !nameMatches);
               const shownCount = models.filter(
@@ -558,13 +629,20 @@ function ProvidersTab() {
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                     <ProviderLogo providerId={provider.id} />
                     <div className="min-w-[7rem] flex-1">
-                      <div className="truncate text-sm font-medium">
-                        {providerDisplayName(provider)}
-                      </div>
-                      {isFreeZen(provider) && (
-                        <div className="truncate text-xs text-muted-foreground">
-                          Provided by OpenCode
+                      <div className="truncate text-sm font-medium">{displayName}</div>
+                      {custom ? (
+                        <div
+                          className="truncate text-xs text-muted-foreground"
+                          title={custom.baseURL}
+                        >
+                          {custom.baseURL}
                         </div>
+                      ) : (
+                        isFreeZen(provider) && (
+                          <div className="truncate text-xs text-muted-foreground">
+                            Provided by OpenCode
+                          </div>
+                        )
                       )}
                     </div>
                     {check && check !== "checking" && (
@@ -582,16 +660,33 @@ function ProvidersTab() {
                       </span>
                     )}
                     <ProviderCheckPopover
-                      providerName={providerDisplayName(provider)}
+                      providerName={displayName}
                       models={checkModelsFor.current(provider.id)}
                       checking={check === "checking"}
                       open={checkPickerFor === provider.id}
                       onOpenChange={(open) => setCheckPickerFor(open ? provider.id : null)}
                       onCheck={(model) => runCheck(provider, model)}
                     />
-                    {/* The free models can't be disconnected, and BloxBot can't
-                        remove a Zen key it didn't store. */}
-                    {isFreeZen(provider) || hasOutsideZenKey(provider) ? null : (
+                    {custom ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setEditingCustom(custom)}
+                          className="shrink-0 whitespace-nowrap text-xs text-muted-foreground transition-colors hover:text-foreground"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeletingCustom(custom)}
+                          className="shrink-0 whitespace-nowrap text-xs text-muted-foreground transition-colors hover:text-red-600"
+                        >
+                          Delete
+                        </button>
+                      </>
+                    ) : /* The free models can't be disconnected, and BloxBot can't
+                        remove a Zen key it didn't store. */
+                    isFreeZen(provider) || hasOutsideZenKey(provider) ? null : (
                       <button
                         onClick={() => handleDisconnect(provider)}
                         disabled={disconnecting === provider.id}
@@ -615,7 +710,9 @@ function ProvidersTab() {
                           <span className="text-red-700 dark:text-red-400">{check.message}</span>
                           {check.keyRejected && !isFreeZen(provider) && (
                             <button
-                              onClick={() => setConnecting(provider)}
+                              onClick={() =>
+                                custom ? setEditingCustom(custom) : setConnecting(provider)
+                              }
                               className="ml-1.5 font-medium text-foreground underline-offset-2 hover:underline"
                             >
                               Reconnect
@@ -729,6 +826,25 @@ function ProvidersTab() {
           provider={connecting}
           onClose={() => setConnecting(null)}
           onConnected={handleConnected}
+        />
+      )}
+
+      {addingCustom && (
+        <CustomProviderDialog onClose={() => setAddingCustom(false)} onSaved={handleCustomSaved} />
+      )}
+      {editingCustom && (
+        <CustomProviderDialog
+          key={editingCustom.id}
+          provider={editingCustom}
+          onClose={() => setEditingCustom(null)}
+          onSaved={handleCustomSaved}
+        />
+      )}
+      {deletingCustom && (
+        <DeleteCustomProviderDialog
+          provider={deletingCustom}
+          onClose={() => setDeletingCustom(null)}
+          onDeleted={handleCustomDeleted}
         />
       )}
     </div>

@@ -35,6 +35,7 @@ import {
   SystemNotificationSchema,
   ModelUploadResult,
 } from "../src/types/desktop";
+import { CustomProviderInputSchema } from "../src/lib/customProvider";
 import {
   ExplorerDetailsRequestSchema,
   ExplorerEditSchema,
@@ -58,7 +59,10 @@ import {
   selectStudioTarget,
 } from "./studioQueries";
 import {
+  customProviders,
   providerBaseUrl,
+  removeCustomProvider,
+  saveCustomProvider,
   withBlender,
   withProviderBaseUrl,
   withSystemPrompt,
@@ -280,6 +284,16 @@ const StudioKeySchema = Schema.String.pipe(Schema.minLength(1), Schema.maxLength
 // OpenCode runs with XDG_CONFIG_HOME inside the workspace (see services/OpenCode.ts).
 const openCodeConfigDirectory = () =>
   join(app.getPath("home"), "BloxBot", ".opencode", "config", "opencode");
+const openCodeConfigFile = () => join(openCodeConfigDirectory(), "opencode.json");
+
+async function readOpenCodeConfig(): Promise<string> {
+  try {
+    return await readFile(openCodeConfigFile(), "utf8");
+  } catch (cause) {
+    if (isMissingFile(cause)) return "{}";
+    throw cause;
+  }
+}
 
 const queryStudio = <A>(query: (callTool: CallStudioTool) => Promise<A>) =>
   openCodeRuntime.runPromise(
@@ -411,6 +425,74 @@ const registerIpcHandlers = Effect.sync(() => {
             catch: (cause) =>
               new DesktopMainError({
                 message: "Failed to save the provider base URL",
+                cause,
+              }),
+          }),
+        );
+      }),
+    ),
+  );
+  ipcMain.handle(channels.getCustomProviders, () =>
+    runMain(
+      configWrites.withPermits(1)(
+        Effect.tryPromise({
+          try: async () => customProviders(await readOpenCodeConfig()),
+          catch: (cause) =>
+            new DesktopMainError({
+              message:
+                cause instanceof Error ? cause.message : "Failed to read custom providers",
+              cause,
+            }),
+        }),
+      ),
+    ),
+  );
+  ipcMain.handle(channels.saveCustomProvider, (_event, input: unknown) =>
+    runMain(
+      Effect.gen(function* () {
+        const decoded = yield* Schema.decodeUnknown(CustomProviderInputSchema)(input).pipe(
+          Effect.mapError(
+            (cause) => new DesktopMainError({ message: "Custom provider is invalid", cause }),
+          ),
+        );
+        return yield* configWrites.withPermits(1)(
+          Effect.tryPromise({
+            try: async () => {
+              const result = saveCustomProvider(await readOpenCodeConfig(), decoded);
+              await mkdir(openCodeConfigDirectory(), { recursive: true });
+              await writeFile(openCodeConfigFile(), result.contents);
+              return result.provider;
+            },
+            catch: (cause) =>
+              new DesktopMainError({
+                message:
+                  cause instanceof Error ? cause.message : "Failed to save the custom provider",
+                cause,
+              }),
+          }),
+        );
+      }),
+    ),
+  );
+  ipcMain.handle(channels.removeCustomProvider, (_event, input: unknown) =>
+    runMain(
+      Effect.gen(function* () {
+        const providerID = yield* Schema.decodeUnknown(Schema.String)(input).pipe(
+          Effect.mapError(
+            (cause) => new DesktopMainError({ message: "Provider ID is invalid", cause }),
+          ),
+        );
+        yield* configWrites.withPermits(1)(
+          Effect.tryPromise({
+            try: async () => {
+              const contents = removeCustomProvider(await readOpenCodeConfig(), providerID);
+              await mkdir(openCodeConfigDirectory(), { recursive: true });
+              await writeFile(openCodeConfigFile(), contents);
+            },
+            catch: (cause) =>
+              new DesktopMainError({
+                message:
+                  cause instanceof Error ? cause.message : "Failed to remove the custom provider",
                 cause,
               }),
           }),

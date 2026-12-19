@@ -31,6 +31,10 @@ const api: DesktopApi = {
     ipcRenderer.invoke(channels.getProviderBaseUrl, providerID),
   setProviderBaseUrl: (providerID, baseURL) =>
     ipcRenderer.invoke(channels.setProviderBaseUrl, providerID, baseURL),
+  getCustomProviders: () => ipcRenderer.invoke(channels.getCustomProviders),
+  saveCustomProvider: (input) => ipcRenderer.invoke(channels.saveCustomProvider, input),
+  removeCustomProvider: (providerID) =>
+    ipcRenderer.invoke(channels.removeCustomProvider, providerID),
   checkForUpdate: () => ipcRenderer.invoke(channels.checkForUpdate),
   installUpdate: () => ipcRenderer.invoke(channels.installUpdate),
   relaunch: () => ipcRenderer.invoke(channels.relaunch),

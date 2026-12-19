@@ -2,18 +2,29 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
 import { useCheckProvider } from "@/hooks/mutations/useCheckProvider";
+import {
+  useRemoveCustomProvider,
+  useSaveCustomProvider,
+} from "@/hooks/mutations/useCustomProvider";
 import { useDisconnectProvider, useSetApiKey } from "@/hooks/mutations/useSetApiKey";
 import { setDetailedAnalyticsEnabled } from "@/lib/analytics";
 import { qk } from "@/lib/queryKeys";
 
 const { capture } = vi.hoisted(() => ({ capture: vi.fn() }));
-const { setProviderBaseUrl } = vi.hoisted(() => ({ setProviderBaseUrl: vi.fn() }));
+const { setProviderBaseUrl, getCustomProviders, saveCustomProvider, removeCustomProvider } =
+  vi.hoisted(() => ({
+    setProviderBaseUrl: vi.fn(),
+    getCustomProviders: vi.fn(),
+    saveCustomProvider: vi.fn(),
+    removeCustomProvider: vi.fn(),
+  }));
 vi.mock("posthog-js/dist/module.full.no-external.js", () => ({
   default: { capture, register: vi.fn() },
 }));
-vi.mock("@/lib/desktop", () => ({ desktop: { setProviderBaseUrl } }));
+vi.mock("@/lib/desktop", () => ({
+  desktop: { setProviderBaseUrl, getCustomProviders, saveCustomProvider, removeCustomProvider },
+}));
 
 const client = {
   auth: { set: vi.fn(), remove: vi.fn() },
@@ -94,6 +105,215 @@ describe("useSetApiKey", () => {
     await expect(
       result.current.mutateAsync({ providerID: "opencode-go", key: "sk-test" }),
     ).rejects.toMatchObject({ name: "BadRequest" });
+  });
+});
+
+describe("useSaveCustomProvider", () => {
+  const created = {
+    id: "custom-my-ai",
+    name: "My AI",
+    baseURL: "https://api.example.com/v1",
+    model: "model-one",
+  };
+  const providers = { all: [], connected: [], default: {} };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getCustomProviders.mockResolvedValue([]);
+    saveCustomProvider.mockResolvedValue(created);
+    removeCustomProvider.mockResolvedValue(undefined);
+    client.instance.dispose.mockResolvedValue({ data: true });
+    client.auth.set.mockResolvedValue({ data: true });
+    client.auth.remove.mockResolvedValue({ data: true });
+    client.provider.list.mockResolvedValue({ data: providers });
+    client.provider.auth.mockResolvedValue({ data: {} });
+  });
+
+  it("saves the config, reloads so OpenCode sees it, then stores the key", async () => {
+    const qc = new QueryClient();
+    const invalidate = vi.spyOn(qc, "invalidateQueries");
+
+    const { result } = renderHook(() => useSaveCustomProvider(), { wrapper: wrapper(qc) });
+
+    await expect(
+      result.current.mutateAsync({
+        name: "  My AI  ",
+        baseURL: "https://api.example.com/v1/",
+        model: "  model-one  ",
+        apiKey: "  sk-test  ",
+      }),
+    ).resolves.toEqual(created);
+
+    expect(saveCustomProvider).toHaveBeenCalledWith({
+      name: "My AI",
+      baseURL: "https://api.example.com/v1",
+      model: "model-one",
+    });
+    expect(saveCustomProvider.mock.invocationCallOrder[0]).toBeLessThan(
+      client.instance.dispose.mock.invocationCallOrder[0],
+    );
+    expect(client.instance.dispose.mock.invocationCallOrder[0]).toBeLessThan(
+      client.auth.set.mock.invocationCallOrder[0],
+    );
+    expect(client.auth.set).toHaveBeenCalledWith(
+      { providerID: "custom-my-ai", auth: { type: "api", key: "sk-test" } },
+      { throwOnError: true },
+    );
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: qk.customProviders });
+    expect(qc.getQueryData(qk.providers)).toEqual({ ...providers, authMethods: {} });
+
+    const [event, properties] = capture.mock.calls.at(-1) ?? [];
+    expect(event).toBe("custom_provider_saved");
+    expect(properties).toMatchObject({ outcome: "success", created: true, key_updated: true });
+    expect(properties).not.toHaveProperty("provider");
+    expect(properties).not.toHaveProperty("name");
+    expect(properties).not.toHaveProperty("base_url");
+    expect(properties).not.toHaveProperty("model");
+  });
+
+  it("refuses to create a provider without an API key", async () => {
+    const qc = new QueryClient();
+    const { result } = renderHook(() => useSaveCustomProvider(), { wrapper: wrapper(qc) });
+
+    await expect(
+      result.current.mutateAsync({ ...created, id: undefined, apiKey: "   " }),
+    ).rejects.toThrow("Enter an API key");
+    expect(saveCustomProvider).not.toHaveBeenCalled();
+  });
+
+  it("removes the new provider when its key can't be saved", async () => {
+    client.auth.set.mockRejectedValue(new Error("key rejected"));
+    const qc = new QueryClient();
+    const invalidate = vi.spyOn(qc, "invalidateQueries");
+
+    const { result } = renderHook(() => useSaveCustomProvider(), { wrapper: wrapper(qc) });
+
+    await expect(result.current.mutateAsync({ ...created, apiKey: "sk-test" })).rejects.toThrow(
+      "key rejected",
+    );
+    expect(removeCustomProvider).toHaveBeenCalledWith("custom-my-ai");
+    expect(saveCustomProvider).toHaveBeenCalledOnce();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: qk.customProviders });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: qk.providers });
+  });
+
+  it("restores the old config when a replacement key can't be saved", async () => {
+    const previous = {
+      id: "custom-my-ai",
+      name: "Old AI",
+      baseURL: "https://old.example.com/v1",
+      model: "old-model",
+    };
+    getCustomProviders.mockResolvedValue([previous]);
+    client.auth.set.mockRejectedValue(new Error("key rejected"));
+    const qc = new QueryClient();
+
+    const { result } = renderHook(() => useSaveCustomProvider(), { wrapper: wrapper(qc) });
+
+    await expect(
+      result.current.mutateAsync({ ...created, name: "New AI", apiKey: "sk-new" }),
+    ).rejects.toThrow("key rejected");
+    expect(saveCustomProvider).toHaveBeenNthCalledWith(1, {
+      id: "custom-my-ai",
+      name: "New AI",
+      baseURL: created.baseURL,
+      model: created.model,
+    });
+    expect(saveCustomProvider).toHaveBeenNthCalledWith(2, {
+      id: previous.id,
+      name: previous.name,
+      baseURL: previous.baseURL,
+      model: previous.model,
+    });
+    expect(removeCustomProvider).not.toHaveBeenCalled();
+  });
+
+  it("keeps the saved key when editing without entering a new one", async () => {
+    const previous = {
+      id: "custom-my-ai",
+      name: "My AI",
+      baseURL: "https://api.example.com/v1",
+      model: "model-one",
+    };
+    const updated = { ...previous, name: "Renamed AI" };
+    getCustomProviders.mockResolvedValue([previous]);
+    saveCustomProvider.mockResolvedValue(updated);
+    const qc = new QueryClient();
+
+    const { result } = renderHook(() => useSaveCustomProvider(), { wrapper: wrapper(qc) });
+
+    await expect(
+      result.current.mutateAsync({
+        id: previous.id,
+        name: "Renamed AI",
+        baseURL: previous.baseURL,
+        model: previous.model,
+        apiKey: "",
+      }),
+    ).resolves.toEqual(updated);
+    expect(saveCustomProvider).toHaveBeenCalledWith({
+      id: previous.id,
+      name: "Renamed AI",
+      baseURL: previous.baseURL,
+      model: previous.model,
+    });
+    expect(client.auth.set).not.toHaveBeenCalled();
+    expect(client.instance.dispose).toHaveBeenCalled();
+  });
+
+  it("reports a saved custom provider as saved when the refresh afterwards fails", async () => {
+    client.provider.list.mockResolvedValue({ data: undefined });
+    const qc = new QueryClient();
+    const invalidate = vi.spyOn(qc, "invalidateQueries").mockResolvedValue();
+
+    const { result } = renderHook(() => useSaveCustomProvider(), { wrapper: wrapper(qc) });
+
+    await expect(result.current.mutateAsync({ ...created, apiKey: "sk-test" })).resolves.toEqual(
+      created,
+    );
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: qk.providers });
+  });
+});
+
+describe("useRemoveCustomProvider", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    client.instance.dispose.mockResolvedValue({ data: true });
+    client.auth.remove.mockResolvedValue({ data: true });
+    removeCustomProvider.mockResolvedValue(undefined);
+    client.provider.list.mockResolvedValue({ data: { all: [], connected: [], default: {} } });
+    client.provider.auth.mockResolvedValue({ data: {} });
+  });
+
+  it("removes the credential and config, then refreshes providers", async () => {
+    const qc = new QueryClient();
+    const invalidate = vi.spyOn(qc, "invalidateQueries");
+
+    const { result } = renderHook(() => useRemoveCustomProvider(), { wrapper: wrapper(qc) });
+
+    await expect(result.current.mutateAsync("custom-my-ai")).resolves.toBe("custom-my-ai");
+    expect(client.auth.remove).toHaveBeenCalledWith(
+      { providerID: "custom-my-ai" },
+      { throwOnError: true },
+    );
+    expect(removeCustomProvider).toHaveBeenCalledWith("custom-my-ai");
+    expect(client.auth.remove.mock.invocationCallOrder[0]).toBeLessThan(
+      removeCustomProvider.mock.invocationCallOrder[0],
+    );
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: qk.customProviders });
+    expect(capture.mock.calls.at(-1)?.[0]).toBe("custom_provider_removed");
+  });
+
+  it("fails and refetches when the config can't be removed", async () => {
+    removeCustomProvider.mockRejectedValue(new Error("disk full"));
+    const qc = new QueryClient();
+    const invalidate = vi.spyOn(qc, "invalidateQueries");
+
+    const { result } = renderHook(() => useRemoveCustomProvider(), { wrapper: wrapper(qc) });
+
+    await expect(result.current.mutateAsync("custom-my-ai")).rejects.toThrow("disk full");
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: qk.customProviders });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: qk.providers });
   });
 });
 

@@ -1,4 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import type { CustomProvider } from "@/lib/customProvider";
+import { desktop } from "@/lib/desktop";
 import type {
   ProviderAuthMethod,
   ProviderAuthResponse,
@@ -75,4 +77,13 @@ export function useAllModels(): ModelInfo[] {
 export function useAuthMethods(): Record<string, ProviderAuthMethod[]> {
   const { data } = useProvidersQuery();
   return data?.authMethods ?? {};
+}
+
+/** Custom providers BloxBot manages in OpenCode's configuration. */
+export function useCustomProviders(): CustomProvider[] {
+  const { data } = useQuery<CustomProvider[]>({
+    queryKey: qk.customProviders,
+    queryFn: () => desktop.getCustomProviders(),
+  });
+  return data ?? [];
 }

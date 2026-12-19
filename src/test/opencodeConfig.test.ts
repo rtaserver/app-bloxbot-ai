@@ -3,7 +3,11 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_SYSTEM_PROMPT } from "@/lib/systemPrompt";
 import {
   createOpenCodeConfig,
+  customProviders,
+  existingProviders,
   providerBaseUrl,
+  removeCustomProvider,
+  saveCustomProvider,
   studioMcpCommand,
   withBlender,
   withProviderBaseUrl,
@@ -71,6 +75,152 @@ describe("OpenCode configuration", () => {
     expect(() => withProviderBaseUrl("{}", "__proto__", "https://example.com")).toThrow(
       "Provider ID is invalid",
     );
+  });
+
+  describe("custom providers", () => {
+    const input = {
+      name: "  My AI  ",
+      baseURL: "https://api.example.com/v1/",
+      model: "  model-one  ",
+    };
+
+    it("keeps configured providers when BloxBot rewrites its config", () => {
+      const providers = existingProviders(
+        JSON.stringify({ providers: { "custom-my-ai": { name: "My AI" } } }),
+      );
+      expect(providers).toEqual({ "custom-my-ai": { name: "My AI" } });
+      expect(existingProviders(null)).toBeUndefined();
+      expect(existingProviders("not json")).toBeUndefined();
+      expect(createOpenCodeConfig(broker, null, null, providers)).toMatchObject({
+        providers: { "custom-my-ai": { name: "My AI" } },
+      });
+      expect(createOpenCodeConfig(broker, null, null, {})).not.toHaveProperty("providers");
+    });
+
+    it("adds a custom provider with an OpenAI-compatible package, endpoint, and model", () => {
+      const result = saveCustomProvider("{}", input);
+
+      expect(result.provider).toEqual({
+        id: "custom-my-ai",
+        name: "My AI",
+        baseURL: "https://api.example.com/v1",
+        model: "model-one",
+      });
+      expect(JSON.parse(result.contents)).toEqual({
+        providers: {
+          "custom-my-ai": {
+            name: "My AI",
+            package: "@opencode/ai/providers/openai-compatible",
+            settings: { baseURL: "https://api.example.com/v1" },
+            models: { "model-one": { name: "model-one" } },
+          },
+        },
+      });
+      expect(customProviders(result.contents)).toEqual([result.provider]);
+    });
+
+    it("gives a second provider with the same name its own ID and keeps both", () => {
+      const first = saveCustomProvider("{}", input);
+      const second = saveCustomProvider(first.contents, {
+        ...input,
+        model: "model-two",
+      });
+
+      expect(second.provider.id).toBe("custom-my-ai-2");
+      expect(customProviders(second.contents)).toEqual([first.provider, second.provider]);
+    });
+
+    it("updates a custom provider in place and keeps its other settings", () => {
+      const created = saveCustomProvider("{}", input);
+      const withSettings = JSON.stringify({
+        ...JSON.parse(created.contents),
+        providers: {
+          ...JSON.parse(created.contents).providers,
+          "custom-my-ai": {
+            ...JSON.parse(created.contents).providers["custom-my-ai"],
+            settings: { baseURL: "https://api.example.com/v1", timeout: 30 },
+          },
+        },
+      });
+
+      const updated = saveCustomProvider(withSettings, {
+        id: "custom-my-ai",
+        name: "Renamed AI",
+        baseURL: "https://api.other.test/v2",
+        model: "model-two",
+      });
+
+      expect(updated.provider).toEqual({
+        id: "custom-my-ai",
+        name: "Renamed AI",
+        baseURL: "https://api.other.test/v2",
+        model: "model-two",
+      });
+      expect(JSON.parse(updated.contents).providers["custom-my-ai"]).toMatchObject({
+        name: "Renamed AI",
+        settings: { baseURL: "https://api.other.test/v2", timeout: 30 },
+        models: { "model-two": { name: "model-two" } },
+      });
+    });
+
+    it("removes only the custom provider and leaves other providers alone", () => {
+      const created = saveCustomProvider("{}", input);
+      const withOpenAI = JSON.stringify({
+        ...JSON.parse(created.contents),
+        providers: {
+          ...JSON.parse(created.contents).providers,
+          openai: { settings: { baseURL: "https://api.openai.com/v1" } },
+        },
+      });
+
+      const removed = JSON.parse(removeCustomProvider(withOpenAI, "custom-my-ai"));
+      expect(removed.providers).toEqual({
+        openai: { settings: { baseURL: "https://api.openai.com/v1" } },
+      });
+      expect(customProviders(JSON.stringify(removed))).toEqual([]);
+
+      const onlyCustom = JSON.parse(removeCustomProvider(created.contents, "custom-my-ai"));
+      expect(onlyCustom).not.toHaveProperty("providers");
+    });
+
+    it("ignores providers OpenCode ships or a person added by hand", () => {
+      const config = JSON.stringify({
+        providers: {
+          "custom-handmade": {
+            name: "Handmade",
+            package: "@ai-sdk/openai-compatible",
+            settings: { baseURL: "https://example.com/v1" },
+            models: { m: { name: "M" } },
+          },
+          openai: { settings: { baseURL: "https://api.openai.com/v1" } },
+        },
+      });
+
+      expect(customProviders(config)).toEqual([]);
+      expect(() => removeCustomProvider(config, "custom-handmade")).toThrow(
+        "Custom provider not found",
+      );
+    });
+
+    it.each([
+      [{ ...input, name: "   " }, "Enter a name"],
+      [{ ...input, baseURL: "" }, "Enter a base URL"],
+      [{ ...input, baseURL: "file:///tmp/model" }, "Use an HTTP or HTTPS base URL"],
+      [{ ...input, baseURL: "https://user:pass@example.com/v1" }, "Use an HTTP or HTTPS base URL"],
+      [{ ...input, model: "" }, "Enter a model name"],
+      [{ ...input, model: "constructor" }, "Model name contains invalid characters"],
+    ])("rejects invalid custom provider input %j", (bad, message) => {
+      expect(() => saveCustomProvider("{}", bad)).toThrow(message);
+    });
+
+    it("refuses to update a provider BloxBot doesn't manage", () => {
+      expect(() =>
+        saveCustomProvider(JSON.stringify({ providers: { openai: {} } }), {
+          ...input,
+          id: "openai",
+        }),
+      ).toThrow("Custom provider not found");
+    });
   });
 });
 
