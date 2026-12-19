@@ -116,6 +116,11 @@ describe("useSaveCustomProvider", () => {
     model: "model-one",
   };
   const providers = { all: [], connected: [], default: {} };
+  const loaded = {
+    all: [{ id: created.id, name: created.name, source: "custom", env: [], models: {} }],
+    connected: [],
+    default: {},
+  };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -130,6 +135,7 @@ describe("useSaveCustomProvider", () => {
   });
 
   it("saves the config, reloads so OpenCode sees it, then stores the key", async () => {
+    client.provider.list.mockResolvedValue({ data: loaded });
     const qc = new QueryClient();
     const invalidate = vi.spyOn(qc, "invalidateQueries");
 
@@ -160,7 +166,7 @@ describe("useSaveCustomProvider", () => {
       { throwOnError: true },
     );
     expect(invalidate).toHaveBeenCalledWith({ queryKey: qk.customProviders });
-    expect(qc.getQueryData(qk.providers)).toEqual({ ...providers, authMethods: {} });
+    expect(qc.getQueryData(qk.providers)).toEqual({ ...loaded, authMethods: {} });
 
     const [event, properties] = capture.mock.calls.at(-1) ?? [];
     expect(event).toBe("custom_provider_saved");
@@ -169,6 +175,43 @@ describe("useSaveCustomProvider", () => {
     expect(properties).not.toHaveProperty("name");
     expect(properties).not.toHaveProperty("base_url");
     expect(properties).not.toHaveProperty("model");
+  });
+
+  it("waits for the reloaded provider to be listed before storing the key", async () => {
+    client.provider.list
+      .mockResolvedValueOnce({ data: providers })
+      .mockResolvedValue({ data: loaded });
+    const qc = new QueryClient();
+
+    const { result } = renderHook(() => useSaveCustomProvider(), { wrapper: wrapper(qc) });
+
+    await expect(result.current.mutateAsync({ ...created, apiKey: "sk-test" })).resolves.toEqual(
+      created,
+    );
+    // The first list after the reload can be the old registry; the key waits for a later one.
+    expect(client.provider.list.mock.calls.length).toBeGreaterThan(1);
+    expect(client.provider.list.mock.invocationCallOrder[1]).toBeLessThan(
+      client.auth.set.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("retries storing the key when another reload swaps the provider out", async () => {
+    client.provider.list.mockResolvedValue({ data: loaded });
+    client.auth.set
+      .mockRejectedValueOnce(
+        Object.assign(new Error("Integration not found: custom-my-ai"), {
+          name: "IntegrationNotFoundError",
+        }),
+      )
+      .mockResolvedValueOnce({ data: true });
+    const qc = new QueryClient();
+
+    const { result } = renderHook(() => useSaveCustomProvider(), { wrapper: wrapper(qc) });
+
+    await expect(result.current.mutateAsync({ ...created, apiKey: "sk-test" })).resolves.toEqual(
+      created,
+    );
+    expect(client.auth.set).toHaveBeenCalledTimes(2);
   });
 
   it("refuses to create a provider without an API key", async () => {
@@ -182,6 +225,7 @@ describe("useSaveCustomProvider", () => {
   });
 
   it("removes the new provider when its key can't be saved", async () => {
+    client.provider.list.mockResolvedValue({ data: loaded });
     client.auth.set.mockRejectedValue(new Error("key rejected"));
     const qc = new QueryClient();
     const invalidate = vi.spyOn(qc, "invalidateQueries");
@@ -205,6 +249,7 @@ describe("useSaveCustomProvider", () => {
       model: "old-model",
     };
     getCustomProviders.mockResolvedValue([previous]);
+    client.provider.list.mockResolvedValue({ data: loaded });
     client.auth.set.mockRejectedValue(new Error("key rejected"));
     const qc = new QueryClient();
 
@@ -262,7 +307,9 @@ describe("useSaveCustomProvider", () => {
   });
 
   it("reports a saved custom provider as saved when the refresh afterwards fails", async () => {
-    client.provider.list.mockResolvedValue({ data: undefined });
+    client.provider.list
+      .mockResolvedValueOnce({ data: loaded })
+      .mockResolvedValue({ data: undefined });
     const qc = new QueryClient();
     const invalidate = vi.spyOn(qc, "invalidateQueries").mockResolvedValue();
 

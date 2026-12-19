@@ -17,17 +17,63 @@ export interface SaveCustomProviderVariables extends CustomProviderInput {
   apiKey?: string;
 }
 
+const PROVIDER_LOAD_TIMEOUT_MS = 15_000;
+const PROVIDER_LOAD_POLL_MS = 100;
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** A reload rebuilds OpenCode's integrations in the background, so one can be missing for a while. */
+function isIntegrationNotFound(error: unknown): boolean {
+  return error instanceof Error && error.name === "IntegrationNotFoundError";
+}
+
+async function waitForProvider(client: OpencodeClient, providerID: string): Promise<void> {
+  const deadline = Date.now() + PROVIDER_LOAD_TIMEOUT_MS;
+  for (;;) {
+    const { data } = await client.provider.list({}).catch(() => ({ data: undefined }));
+    if (data?.all.some((provider) => provider.id === providerID)) return;
+    if (Date.now() >= deadline) {
+      throw new Error("OpenCode didn't load the custom provider in time. Try again.");
+    }
+    await wait(PROVIDER_LOAD_POLL_MS);
+  }
+}
+
+/**
+ * Saves a provider's key once a reload has brought it back. `connect/key` doesn't wait
+ * for integrations to load like the provider list does, so it 404s in between.
+ */
+async function saveProviderKey(client: OpencodeClient, providerID: string, key: string) {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    await waitForProvider(client, providerID);
+    try {
+      await client.auth.set({ providerID, auth: { type: "api", key } }, { throwOnError: true });
+      return;
+    } catch (error) {
+      if (!isIntegrationNotFound(error)) throw error;
+      // Another reload, from the config watcher, may swap the registry right after the wait.
+      lastError = error;
+      await wait(PROVIDER_LOAD_POLL_MS * 5);
+    }
+  }
+  throw lastError;
+}
+
 async function refreshProviders(
   client: OpencodeClient,
   queryClient: QueryClient,
   noDataMessage: string,
+  reload = true,
 ) {
   // The change is saved at this point. A failed refresh must not report the
   // save as failed, so fall back to refetching the provider list.
   try {
-    await client.instance.dispose({}, { throwOnError: true });
-    // First call after dispose triggers server reinitialization; may return stale data
-    await client.provider.list({}, { throwOnError: true });
+    if (reload) {
+      await client.instance.dispose({}, { throwOnError: true });
+      // First call after dispose triggers server reinitialization; may return stale data
+      await client.provider.list({}, { throwOnError: true });
+    }
     const [provRes, authRes] = await Promise.all([
       client.provider.list({}, { throwOnError: true }),
       client.provider.auth({}, { throwOnError: true }).catch(() => ({ data: undefined })),
@@ -65,10 +111,7 @@ export function useSaveCustomProvider() {
           // Reload first so the new or changed provider integration exists before
           // OpenCode stores its credential.
           await client.instance.dispose({}, { throwOnError: true });
-          await client.auth.set(
-            { providerID: saved.id, auth: { type: "api", key } },
-            { throwOnError: true },
-          );
+          await saveProviderKey(client, saved.id, key);
         } catch (error) {
           try {
             if (previous) {
@@ -98,10 +141,12 @@ export function useSaveCustomProvider() {
       }
 
       await queryClient.invalidateQueries({ queryKey: qk.customProviders });
+      // With a key the provider is already loaded, so only the list needs refreshing.
       await refreshProviders(
         client,
         queryClient,
         "No provider data after saving the custom provider",
+        !key,
       );
 
       posthog.capture(
