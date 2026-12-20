@@ -1,6 +1,7 @@
 import { access, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join, sep } from "node:path";
 
+import { t } from "../src/lib/i18n/messages";
 import type { InstructionFile } from "../src/types/desktop";
 
 const MAX_INSTRUCTION_LENGTH = 32_000;
@@ -39,7 +40,7 @@ export async function findInstructionFiles(options: {
         chars: content.length,
         content:
           content.length > MAX_INSTRUCTION_LENGTH
-            ? `${content.slice(0, MAX_INSTRUCTION_LENGTH)}… [truncated]`
+            ? `${content.slice(0, MAX_INSTRUCTION_LENGTH)}… ${t("[truncated]")}`
             : content,
       };
     }),

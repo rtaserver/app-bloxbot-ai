@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import posthog from "posthog-js/dist/module.full.no-external.js";
 import { analyticsProperties, detailedAnalyticsProperties } from "@/lib/analytics";
 import { scrubErrorMessage } from "@/lib/errorReporting";
+import { t } from "@/lib/i18n";
 import type { ProviderListResponse } from "@/lib/opencode/types";
 import {
   canChat,
@@ -39,7 +40,7 @@ export function useCheckProvider() {
       if (!model || !canChat(model)) {
         return {
           ok: false,
-          message: "This model can't be tested. Pick one that can chat.",
+          message: t("This model can't be tested. Pick one that can chat."),
           keyRejected: false,
         };
       }

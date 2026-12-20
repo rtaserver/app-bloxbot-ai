@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 export interface ReleaseNoteSection {
   title: string;
   items: string[];
@@ -24,7 +25,7 @@ export function parseReleaseNotes(html: string | null): ReleaseNoteSection[] {
 
 export function UpdateReleaseNotes({ body }: { body: string | null }) {
   const sections = parseReleaseNotes(body);
-  if (sections.length === 0) return <span>A new version is ready to install.</span>;
+  if (sections.length === 0) return <span>{t("A new version is ready to install.")}</span>;
 
   return (
     <div className="update-release-notes">

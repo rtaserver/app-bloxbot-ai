@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 
 import Chat from "@/components/Chat";
 import ErrorBoundary from "@/components/ErrorBoundary";
@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { useStarCalloutForReturningUsers } from "@/hooks/useStarCalloutForReturningUsers";
 import { useUpdater } from "@/hooks/useUpdater";
+import { useLanguage } from "@/lib/i18n";
 import { ActiveSessionProvider } from "@/providers/ActiveSessionProvider";
 import { ExplorerReferenceProvider } from "@/providers/ExplorerReferenceProvider";
 import { OpenCodeClientProvider } from "@/providers/OpenCodeClientProvider";
@@ -33,6 +34,11 @@ function AppInner() {
 
 function App() {
   const activeSessionIdRef = useRef<string | null>(null);
+  // Remount the UI when the language changes, so every label is redrawn in it.
+  const language = useLanguage();
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
 
   return (
     <QueryProvider>
@@ -42,7 +48,7 @@ function App() {
             <PreferencesProvider>
               <StudioTargetProvider>
                 <ExplorerReferenceProvider>
-                  <AppInner />
+                  <AppInner key={language} />
                 </ExplorerReferenceProvider>
               </StudioTargetProvider>
             </PreferencesProvider>

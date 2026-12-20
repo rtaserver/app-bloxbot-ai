@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import ModelStatusBadge from "@/components/ModelStatusBadge";
 import { MenuItem, MenuLabel, MenuSearch } from "@/components/ui/menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { t } from "@/lib/i18n";
 import type { Model } from "@/lib/opencode/types";
 
 /** Past this many models the picker offers a search box. */
@@ -62,10 +63,10 @@ export default function ProviderCheckPopover({
           type="button"
           disabled={checking}
           className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs text-muted-foreground transition-colors hover:text-foreground disabled:opacity-60"
-          title="Send one short test message to check this connection"
+          title={t("Send one short test message to check this connection")}
         >
           {checking && <Loader2 className="h-3 w-3 animate-spin" />}
-          {checking ? "Checking" : "Check"}
+          {checking ? t("Checking") : t("Check")}
         </button>
       </PopoverTrigger>
       <PopoverContent
@@ -75,19 +76,21 @@ export default function ProviderCheckPopover({
         className="flex max-h-[min(22rem,var(--radix-popover-content-available-height))] w-72 max-w-[calc(100vw-2rem)] flex-col p-0!"
       >
         <div className="shrink-0 px-3 pt-2.5 pb-2">
-          <div className="text-sm font-medium">Check {providerName}</div>
+          <div className="text-sm font-medium">
+            {t("Check")} {providerName}
+          </div>
           <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
-            Pick a model to send one short test message to.
+            {t("Pick a model to send one short test message to.")}
           </p>
         </div>
         {models.length > SEARCH_THRESHOLD ? (
           <div className="border-t">
-            <MenuSearch value={search} onChange={setSearch} placeholder="Search models..." />
+            <MenuSearch value={search} onChange={setSearch} placeholder={t("Search models...")} />
           </div>
         ) : null}
         <div
           role="listbox"
-          aria-label="Model to check"
+          aria-label={t("Model to check")}
           className={`min-h-0 flex-1 overflow-y-auto p-1 ${models.length > SEARCH_THRESHOLD ? "" : "border-t"}`}
         >
           {visible.map((model) => {
@@ -107,11 +110,14 @@ export default function ProviderCheckPopover({
           })}
           {models.length === 0 && (
             <MenuLabel className="text-center">
-              This provider has no chat models to test with.
+              {t("This provider has no chat models to test with.")}
             </MenuLabel>
           )}
           {models.length > 0 && visible.length === 0 && (
-            <MenuLabel className="text-center">No models matching "{search.trim()}"</MenuLabel>
+            <MenuLabel className="text-center">
+              {t('No models matching "')}
+              {search.trim()}"
+            </MenuLabel>
           )}
         </div>
         {picked && (
@@ -124,7 +130,7 @@ export default function ProviderCheckPopover({
               }}
               className="w-full truncate rounded-md bg-foreground px-3 py-1.5 text-xs font-medium text-background transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
             >
-              Check {picked.name}
+              {t("Check")} {picked.name}
             </button>
           </div>
         )}

@@ -1,5 +1,6 @@
 import { loadConfig, patchConfig } from "@/lib/config";
 import { desktop } from "@/lib/desktop";
+import { t } from "@/lib/i18n";
 import { isWindowFocused, notify } from "@/lib/notifications";
 
 export const STAR_CALLOUT_PROMPTS = 3;
@@ -50,21 +51,21 @@ export async function maybeShowStarCallout(): Promise<void> {
 export async function showStarCallout(): Promise<void> {
   const { starCalloutShown } = await loadConfig();
   if (starCalloutShown) return;
-  notify.message("Enjoying BloxBot?", {
+  notify.message(t("Enjoying BloxBot?"), {
     name: "github_star",
     id: "github-star-callout",
     className: "card-toast",
-    description: "A star on GitHub helps other Roblox developers find it.",
+    description: t("A star on GitHub helps other Roblox developers find it."),
     duration: Number.POSITIVE_INFINITY,
     action: {
-      label: "Star on GitHub",
+      label: t("Star on GitHub"),
       onClick: () => {
         desktop.openUrl(REPOSITORY_URL).catch((error) => {
           console.warn("Failed to open GitHub:", error);
         });
       },
     },
-    cancel: { label: "Not now", onClick: () => {} },
+    cancel: { label: t("Not now"), onClick: () => {} },
   });
   // Saved only once it is on screen, so a failure to show it leaves the ask for a later turn.
   await patchConfig({ starCalloutShown: true });

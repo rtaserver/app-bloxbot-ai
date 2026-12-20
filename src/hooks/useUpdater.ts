@@ -2,6 +2,7 @@ import { createElement, useEffect } from "react";
 
 import { UpdateReleaseNotes } from "@/components/UpdateReleaseNotes";
 import { desktop } from "@/lib/desktop";
+import { t } from "@/lib/i18n";
 import { notify } from "@/lib/notifications";
 
 // ── Semver helpers ──────────────────────────────────────────────────────
@@ -62,23 +63,23 @@ export function useUpdater(): void {
           // Minor/major — show persistent toast requiring manual action.
           console.debug(`[updater] Prompting for update ${currentVersion} → ${update.version}`);
 
-          notify.message(`BloxBot ${update.version} is available`, {
+          notify.message(t("BloxBot {version} is available", { version: update.version }), {
             name: "update_available",
             className: "update-available-toast",
             description: createElement(UpdateReleaseNotes, { body: update.body }),
             duration: Number.POSITIVE_INFINITY,
-            system: { body: "Open BloxBot to install it." },
+            system: { body: t("Open BloxBot to install it.") },
             action: {
-              label: "Install & Restart",
+              label: t("Install & Restart"),
               onClick: async () => {
-                const toastId = notify.loading("Installing update...");
+                const toastId = notify.loading(t("Installing update..."));
                 try {
                   await desktop.installUpdate();
                 } catch (err) {
                   console.error("[updater] Failed to install update:", err);
                   notify.dismiss(toastId);
-                  notify.error("Update failed", {
-                    description: err instanceof Error ? err.message : "Installation failed",
+                  notify.error(t("Update failed"), {
+                    description: err instanceof Error ? err.message : t("Installation failed"),
                   });
                 }
               },

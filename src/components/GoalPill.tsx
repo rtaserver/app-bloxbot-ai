@@ -2,6 +2,7 @@ import { CircleAlert, CircleCheck, Pause, Play, Target, Trash2 } from "lucide-re
 import { useState } from "react";
 import { MENU_TRIGGER, MenuContent } from "@/components/ui/menu";
 import { Popover, PopoverTrigger } from "@/components/ui/popover";
+import { t } from "@/lib/i18n";
 import type { SessionGoal } from "@/lib/opencode/types";
 
 const STATUS = {
@@ -41,7 +42,7 @@ export default function GoalPill({
           title={goal.objective}
         >
           <status.icon aria-hidden="true" size={14} className="shrink-0" />
-          {status.label}
+          {t(status.label)}
         </button>
       </PopoverTrigger>
       <MenuContent side="top" align="start" className="w-72">
@@ -57,7 +58,7 @@ export default function GoalPill({
               onClick={() => run("pause")}
             >
               <Pause aria-hidden="true" size={14} />
-              Pause
+              {t("Pause")}
             </button>
           ) : null}
           {goal.status === "paused" ? (
@@ -67,12 +68,12 @@ export default function GoalPill({
               onClick={() => run("resume")}
             >
               <Play aria-hidden="true" size={14} />
-              Resume
+              {t("Resume")}
             </button>
           ) : null}
           <button type="button" className={`${MENU_TRIGGER} gap-1.5`} onClick={() => run("clear")}>
             <Trash2 aria-hidden="true" size={14} />
-            Clear
+            {t("Clear")}
           </button>
         </div>
       </MenuContent>

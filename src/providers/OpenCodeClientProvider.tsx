@@ -12,6 +12,7 @@ import {
 import LoadingScreen, { type StartupProgress } from "@/components/LoadingScreen";
 import { aiTracer, captureDetailedAnalytics } from "@/lib/analytics";
 import { desktop } from "@/lib/desktop";
+import { t } from "@/lib/i18n";
 import { notify } from "@/lib/notifications";
 import { createOpencodeClient, type OpencodeClient } from "@/lib/opencode/client";
 import { qk } from "@/lib/queryKeys";
@@ -51,7 +52,7 @@ const SLOW_STEP_MS = 20_000;
 function exclusionHelp() {
   return navigator.userAgent.includes("Windows")
     ? {
-        label: "How to add an exclusion in Windows Security",
+        label: t("How to add an exclusion in Windows Security"),
         href: "https://support.microsoft.com/en-us/windows/add-an-exclusion-to-windows-security-811816c0-4dfd-af4a-47e4-c301afe13b26",
       }
     : undefined;
@@ -62,18 +63,21 @@ const TRY_AGAIN_AFTER_MS = 45_000;
 /** Past the port wait, since restarting sooner would stop an older copy from ever being tried. */
 const TRY_AGAIN_WHILE_STARTING_MS = 130_000;
 
-const STARTUP_COPY: Record<Exclude<StartupPhase, "engine">, StartupPresentation> = {
-  connection: {
-    message: "Connecting the dots",
-    detail: "Making sure everything can talk",
-    startup: { step: 2, label: "Connecting" },
-  },
-  workspace: {
-    message: "Setting the stage",
-    detail: "Loading your workspace and preferences",
-    startup: { step: 3, label: "Opening" },
-  },
-};
+/** Built at call time, since the language can change while the app is running. */
+function startupCopy(phase: Exclude<StartupPhase, "engine">): StartupPresentation {
+  if (phase === "connection") {
+    return {
+      message: t("Connecting the dots"),
+      detail: t("Making sure everything can talk"),
+      startup: { step: 2, label: t("Connecting") },
+    };
+  }
+  return {
+    message: t("Setting the stage"),
+    detail: t("Loading your workspace and preferences"),
+    startup: { step: 3, label: t("Opening") },
+  };
+}
 
 export function formatTransferSpeed(bytesPerSecond: number): string {
   const speed = Number.isFinite(bytesPerSecond) ? Math.max(0, bytesPerSecond) : 0;
@@ -90,11 +94,11 @@ function getEnginePresentation(progress: OpenCodeStartupProgress): StartupPresen
         : undefined;
     const percentage = fraction === undefined ? null : `${Math.round(fraction * 100)}%`;
     return {
-      message: "Downloading BloxBot's engine",
-      detail: "It's kept for next time",
+      message: t("Downloading BloxBot's engine"),
+      detail: t("It's kept for next time"),
       startup: {
         step: 1,
-        label: "Preparing",
+        label: t("Preparing"),
         progress: fraction,
         meta: [
           percentage,
@@ -108,32 +112,32 @@ function getEnginePresentation(progress: OpenCodeStartupProgress): StartupPresen
 
   if (progress.phase === "verifying") {
     return {
-      message: "Checking the download",
-      detail: "Making sure everything arrived safely",
-      startup: { step: 1, label: "Preparing", progress: 1 },
+      message: t("Checking the download"),
+      detail: t("Making sure everything arrived safely"),
+      startup: { step: 1, label: t("Preparing"), progress: 1 },
     };
   }
 
   if (progress.phase === "installing") {
     return {
-      message: "Finishing setup",
-      detail: "Unpacking the local engine",
-      startup: { step: 1, label: "Preparing" },
+      message: t("Finishing setup"),
+      detail: t("Unpacking the local engine"),
+      startup: { step: 1, label: t("Preparing") },
     };
   }
 
   if (progress.phase === "starting") {
     return {
-      message: "Starting your workspace",
-      detail: "Launching the local engine",
-      startup: { step: 1, label: "Preparing" },
+      message: t("Starting your workspace"),
+      detail: t("Launching the local engine"),
+      startup: { step: 1, label: t("Preparing") },
     };
   }
 
   return {
-    message: "Getting things ready",
-    detail: "Checking what this computer needs",
-    startup: { step: 1, label: "Preparing" },
+    message: t("Getting things ready"),
+    detail: t("Checking what this computer needs"),
+    startup: { step: 1, label: t("Preparing") },
   };
 }
 
@@ -152,10 +156,10 @@ function slowPresentation(
   return {
     ...presentation,
     detail: downloading
-      ? "Connection paused. Check your Wi-Fi or security software. BloxBot keeps trying."
+      ? t("Connection paused. Check your Wi-Fi or security software. BloxBot keeps trying.")
       : scannable
-        ? "Taking longer than usual. Security software can slow this."
-        : "Taking longer than usual. Still trying.",
+        ? t("Taking longer than usual. Security software can slow this.")
+        : t("Taking longer than usual. Still trying."),
     // The last speed is out of date by now, but how far it got still holds.
     startup: downloading
       ? {
@@ -175,7 +179,7 @@ export function getStartupPresentation(
   slow = false,
 ): StartupPresentation {
   const presentation =
-    phase === "engine" ? getEnginePresentation(engineProgress) : STARTUP_COPY[phase];
+    phase === "engine" ? getEnginePresentation(engineProgress) : startupCopy(phase);
   return slow ? slowPresentation(presentation, phase, engineProgress) : presentation;
 }
 
@@ -189,9 +193,10 @@ export function getStartupErrorPresentation(
 
   if (reason === "blocked_by_security") {
     return {
-      message: "Setup couldn't finish",
-      detail:
+      message: t("Setup couldn't finish"),
+      detail: t(
         "Security software blocked BloxBot's engine. Add this folder as an exclusion, then try again.",
+      ),
       detailPath: installFolder ?? undefined,
       helpLink: exclusionHelp(),
       technicalDetail,
@@ -200,26 +205,28 @@ export function getStartupErrorPresentation(
 
   if (reason === "disk_full") {
     return {
-      message: "Setup couldn't finish",
-      detail: "Your drive is nearly full. Free up at least 500 MB, then try again.",
+      message: t("Setup couldn't finish"),
+      detail: t("Your drive is nearly full. Free up at least 500 MB, then try again."),
       technicalDetail,
     };
   }
 
   if (reason === "database_locked") {
     return {
-      message: "BloxBot couldn't start",
-      detail:
+      message: t("BloxBot couldn't start"),
+      detail: t(
         "Another copy of BloxBot is still open and using your chats. Close it, or restart your computer, then try again.",
+      ),
       technicalDetail,
     };
   }
 
   if (reason === "database_io") {
     return {
-      message: "BloxBot couldn't start",
-      detail:
+      message: t("BloxBot couldn't start"),
+      detail: t(
         "BloxBot couldn't open your saved chats. Check that your computer has free space, then restart it and try again. If it keeps happening, your antivirus may be blocking the BloxBot folder.",
+      ),
       helpLink: exclusionHelp(),
       technicalDetail,
     };
@@ -227,12 +234,16 @@ export function getStartupErrorPresentation(
 
   if (reason === "folder_blocked") {
     return {
-      message: "BloxBot couldn't start",
+      message: t("BloxBot couldn't start"),
       // Neither OneDrive nor Controlled folder access covers the user folder itself unless someone
       // set them up to, so the usual cause is security software or a school or work policy.
       detail: navigator.userAgent.includes("Windows")
-        ? "Something on this computer stopped BloxBot from saving files in the BloxBot folder in your user folder. That's usually antivirus, or a setting from your school or workplace. Allow BloxBot in your antivirus, or ask whoever looks after this computer, then try again."
-        : "BloxBot isn't allowed to save files in the BloxBot folder in your home folder. Make sure your account can change that folder, then try again.",
+        ? t(
+            "Something on this computer stopped BloxBot from saving files in the BloxBot folder in your user folder. That's usually antivirus, or a setting from your school or workplace. Allow BloxBot in your antivirus, or ask whoever looks after this computer, then try again.",
+          )
+        : t(
+            "BloxBot isn't allowed to save files in the BloxBot folder in your home folder. Make sure your account can change that folder, then try again.",
+          ),
       helpLink: exclusionHelp(),
       technicalDetail,
     };
@@ -240,9 +251,10 @@ export function getStartupErrorPresentation(
 
   if (reason === "other") {
     return {
-      message: "Setup couldn't finish",
-      detail:
+      message: t("Setup couldn't finish"),
+      detail: t(
         "BloxBot couldn't set up its engine. Try again, or email support if it keeps failing.",
+      ),
       technicalDetail,
     };
   }
@@ -254,9 +266,10 @@ export function getStartupErrorPresentation(
     normalized.includes("stopped unexpectedly")
   ) {
     return {
-      message: "BloxBot couldn't start",
-      detail:
+      message: t("BloxBot couldn't start"),
+      detail: t(
         "Its local engine stopped. Try again. If it keeps stopping, allow this folder in your antivirus.",
+      ),
       detailPath: installFolder ?? undefined,
       helpLink: exclusionHelp(),
       technicalDetail,
@@ -268,9 +281,10 @@ export function getStartupErrorPresentation(
     normalized.includes("did not become healthy")
   ) {
     return {
-      message: "BloxBot couldn't start",
-      detail:
+      message: t("BloxBot couldn't start"),
+      detail: t(
         "Its local engine didn't respond. Allow this folder in your antivirus or pause your VPN, then try again.",
+      ),
       detailPath: installFolder ?? undefined,
       helpLink: exclusionHelp(),
       technicalDetail,
@@ -279,17 +293,18 @@ export function getStartupErrorPresentation(
 
   if (normalized.includes("certificate")) {
     return {
-      message: "Setup couldn't finish",
-      detail:
+      message: t("Setup couldn't finish"),
+      detail: t(
         "A company network or antivirus blocked the download. Try another network, then try again.",
+      ),
       technicalDetail,
     };
   }
 
   if (normalized.includes("stalled, no data")) {
     return {
-      message: "Setup couldn't finish",
-      detail: "The download stopped getting data. Check your connection, then try again.",
+      message: t("Setup couldn't finish"),
+      detail: t("The download stopped getting data. Check your connection, then try again."),
       technicalDetail,
     };
   }
@@ -300,26 +315,29 @@ export function getStartupErrorPresentation(
     normalized.includes("verified opencode")
   ) {
     return {
-      message: "Setup couldn't finish",
-      detail:
+      message: t("Setup couldn't finish"),
+      detail: t(
         "BloxBot couldn't download its setup files. Check your internet connection, VPN, or firewall, then try again.",
+      ),
       technicalDetail,
     };
   }
 
   if (normalized.includes("does not provide a supported binary")) {
     return {
-      message: "This computer isn't supported yet",
-      detail:
+      message: t("This computer isn't supported yet"),
+      detail: t(
         "BloxBot couldn't find a compatible setup package for this system. Check for an app update or email support.",
+      ),
       technicalDetail,
     };
   }
 
   return {
-    message: "Setup couldn't finish",
-    detail:
+    message: t("Setup couldn't finish"),
+    detail: t(
       "BloxBot hit a problem while preparing its engine. Try again, or email support if it keeps failing.",
+    ),
     technicalDetail,
   };
 }
@@ -474,13 +492,13 @@ export function OpenCodeClientProvider({
 
     function showReconnectToast() {
       if (reconnectToastId != null) return;
-      reconnectToastId = notify.error("Lost connection to BloxBot's engine", {
+      reconnectToastId = notify.error(t("Lost connection to BloxBot's engine"), {
         name: "connection_lost",
-        description: "Replies won't update until it's back.",
+        description: t("Replies won't update until it's back."),
         duration: Number.POSITIVE_INFINITY,
         system: true,
         action: {
-          label: "Reconnect",
+          label: t("Reconnect"),
           // Reloading only reaches an engine that's still running.
           onClick: () =>
             void desktop.getOpenCodeInfo().then(

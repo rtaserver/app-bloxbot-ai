@@ -16,6 +16,7 @@ Roblox Studio can work with AI tools, but getting there usually means setting up
 - **Explorer:** browse even very large places, edit properties, attributes and tags by hand, and drag any object into your message.
 - **Instructions:** tell BloxBot what to keep in mind in every chat.
 - **Notifications:** get a ping when a chat finishes or needs you, while you work in Studio.
+- **Two languages:** Indonesian is the default, and English is available in Settings → Appearance.
 
 ## Get started
 

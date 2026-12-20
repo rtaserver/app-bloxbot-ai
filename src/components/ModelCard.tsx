@@ -6,6 +6,7 @@ import { useSendMessage } from "@/hooks/mutations/useSendMessage";
 import { SLOWED_DOWN, useUploadAccess } from "@/hooks/useUploadAccess";
 import { analyticsProperties } from "@/lib/analytics";
 import { desktop } from "@/lib/desktop";
+import { t } from "@/lib/i18n";
 import { qk } from "@/lib/queryKeys";
 import { useStudioTargetOptional } from "@/providers/StudioTargetProvider";
 import type {
@@ -20,13 +21,13 @@ const ModelPreview = lazy(() => import("@/components/ModelPreview"));
 const RESPONSIBLE =
   "Uploads are permanent and go on the account that owns this game. Roblox holds you responsible for them, so check it first.";
 
-const STEP_TEXT: Record<ModelUploadStep, string> = {
+const STEP_TEXT = {
   uploading: "Uploading to Roblox",
   checking: "Roblox is checking it. You can keep working while this runs.",
   adding: "Adding it to your place",
-};
+} as const satisfies Record<ModelUploadStep, string>;
 
-const FAILURES: Record<ModelUploadFailure, string> = {
+const FAILURES = {
   no_file: "The file has moved. Ask for it to be exported again.",
   file_changed:
     "The file changed after this preview, so nothing was uploaded. Check the new version first.",
@@ -40,13 +41,13 @@ const FAILURES: Record<ModelUploadFailure, string> = {
   place_changed:
     "Your place changed while this waited, so nothing was uploaded. Open the place you want it in, then try again.",
   studio_error: "Studio didn't answer. Make sure this place is open, then try again.",
-};
+} as const satisfies Record<ModelUploadFailure, string>;
 
-const NOT_ADDED: Record<NotAddedReason, string> = {
+const NOT_ADDED = {
   place_changed:
     "Your place changed, so it wasn't added. Add it from here when that place is open again.",
   playtest: "Studio is playtesting, so it wasn't added. Stop the playtest, then add it again.",
-};
+} as const satisfies Record<NotAddedReason, string>;
 
 const secondary = "rounded-md border px-3 py-1.5 text-xs transition-colors hover:bg-accent";
 const primary =
@@ -56,12 +57,14 @@ function ImportByHand({ fileName, open }: { fileName: string; open?: boolean }) 
   return (
     <details open={open} className="text-xs">
       <summary className="cursor-pointer text-muted-foreground transition-colors hover:text-foreground">
-        Import it yourself
+        {t("Import it yourself")}
       </summary>
       <ol className="mt-1.5 list-decimal space-y-0.5 pl-4 leading-relaxed">
-        <li>In Studio, open the File menu and choose Import.</li>
-        <li>Pick {fileName}.</li>
-        <li>Check the settings, then click Import.</li>
+        <li>{t("In Studio, open the File menu and choose Import.")}</li>
+        <li>
+          {t("Pick")} {fileName}.
+        </li>
+        <li>{t("Check the settings, then click Import.")}</li>
       </ol>
     </details>
   );
@@ -170,7 +173,7 @@ export function ModelCard({ url }: { url: string }) {
               className={secondary}
               onClick={() => desktop.openUrl(url).catch(() => {})}
             >
-              Show file
+              {t("Show file")}
             </button>
             <label className="flex items-center gap-1.5 text-xs">
               <input
@@ -178,7 +181,7 @@ export function ModelCard({ url }: { url: string }) {
                 checked={checkedByHand === file.data}
                 onChange={(event) => setCheckedByHand(event.target.checked ? file.data : null)}
               />
-              I opened it and checked it
+              {t("I opened it and checked it")}
             </label>
           </div>
         ) : null}
@@ -194,8 +197,8 @@ export function ModelCard({ url }: { url: string }) {
         {studioKey ? null : (
           <span className="self-center text-xs text-muted-foreground">
             {studio?.targets.length
-              ? "Choose your place in the Studio picker first."
-              : "Open your place in Studio first."}
+              ? t("Choose your place in the Studio picker first.")
+              : t("Open your place in Studio first.")}
           </span>
         )}
       </>
@@ -206,10 +209,10 @@ export function ModelCard({ url }: { url: string }) {
     if (upload.isPending) {
       return (
         <>
-          <output className="block text-xs">{STEP_TEXT[step ?? "uploading"]}</output>
+          <output className="block text-xs">{t(STEP_TEXT[step ?? "uploading"])}</output>
           <div
             role="progressbar"
-            aria-label={STEP_TEXT[step ?? "uploading"]}
+            aria-label={t(STEP_TEXT[step ?? "uploading"])}
             className="h-1 overflow-hidden rounded-full bg-muted"
           >
             <div className="h-full w-full animate-pulse rounded-full bg-foreground/70" />
@@ -221,14 +224,16 @@ export function ModelCard({ url }: { url: string }) {
       return (
         <>
           <output className="block text-xs font-medium text-emerald-600 dark:text-emerald-400">
-            Added to your place
+            {t("Added to your place")}
           </output>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            It's at {result.path.replace(/^game\./, "")}. Imports often arrive the wrong size,
-            unanchored and away from where you want them.
+            {t("It's at")} {result.path.replace(/^game\./, "")}
+            {t(
+              ". Imports often arrive the wrong size, unanchored and away from where you want them.",
+            )}
           </p>
           {askedToFix ? (
-            <p className="text-xs text-muted-foreground">Asked BloxBot to fix it.</p>
+            <p className="text-xs text-muted-foreground">{t("Asked BloxBot to fix it.")}</p>
           ) : (
             <div className="flex flex-wrap gap-1.5">
               <button
@@ -243,7 +248,7 @@ export function ModelCard({ url }: { url: string }) {
                   });
                 }}
               >
-                Fix size and placement
+                {t("Fix size and placement")}
               </button>
             </div>
           )}
@@ -254,11 +259,12 @@ export function ModelCard({ url }: { url: string }) {
       return (
         <>
           <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
-            Roblox rejected it
+            {t("Roblox rejected it")}
           </p>
           <p className="text-xs leading-relaxed text-muted-foreground">
-            It wasn't added to your place, and BloxBot won't send this file again. Roblox may also
-            warn your account, so check your Roblox messages.
+            {t(
+              "It wasn't added to your place, and BloxBot won't send this file again. Roblox may also warn your account, so check your Roblox messages.",
+            )}
           </p>
         </>
       );
@@ -267,10 +273,10 @@ export function ModelCard({ url }: { url: string }) {
       return (
         <>
           <p role="alert" className="text-xs">
-            Nothing was uploaded, because Studio hasn't approved this file's folder.
+            {t("Nothing was uploaded, because Studio hasn't approved this file's folder.")}
           </p>
           <UploadChecklist access={access} folderRefused />
-          <div className="flex flex-wrap gap-1.5">{uploadButton("Try again")}</div>
+          <div className="flex flex-wrap gap-1.5">{uploadButton(t("Try again"))}</div>
         </>
       );
     }
@@ -278,17 +284,17 @@ export function ModelCard({ url }: { url: string }) {
       return (
         <>
           <p role="alert" className="text-xs leading-relaxed">
-            {FAILURES[result.reason]}
+            {t(FAILURES[result.reason])}
           </p>
           <div className="flex flex-wrap gap-1.5">
             {result.reason === "file_changed" ? (
               <button type="button" className={primary} onClick={() => setResult(null)}>
-                Check the new version
+                {t("Check the new version")}
               </button>
             ) : result.reason === "other_owner" ? (
-              uploadButton("Upload it for this game", false)
+              uploadButton(t("Upload it for this game"), false)
             ) : result.reason !== "no_file" && result.reason !== "refused" ? (
-              uploadButton("Try again")
+              uploadButton(t("Try again"))
             ) : null}
           </div>
           {result.reason === "refused" ? <ImportByHand fileName={file.fileName} open /> : null}
@@ -299,9 +305,9 @@ export function ModelCard({ url }: { url: string }) {
       return (
         <>
           <p className="text-xs leading-relaxed">
-            Roblox is still checking it. It stays out of your place until Roblox approves it.
+            {t("Roblox is still checking it. It stays out of your place until Roblox approves it.")}
           </p>
-          <div className="flex flex-wrap gap-1.5">{uploadButton("Check again")}</div>
+          <div className="flex flex-wrap gap-1.5">{uploadButton(t("Check again"))}</div>
         </>
       );
     }
@@ -310,13 +316,13 @@ export function ModelCard({ url }: { url: string }) {
         <>
           <p className="text-xs leading-relaxed">
             {result?.status === "not_added" && result.reason
-              ? NOT_ADDED[result.reason]
+              ? t(NOT_ADDED[result.reason])
               : result
-                ? "Roblox approved it, but Studio couldn't add it."
-                : "Already on Roblox, so there's nothing to upload."}{" "}
-            Asset {assetId}.
+                ? t("Roblox approved it, but Studio couldn't add it.")
+                : t("Already on Roblox, so there's nothing to upload.")}{" "}
+            {t("Asset")} {assetId}.
           </p>
-          <div className="flex flex-wrap gap-1.5">{uploadButton("Add it to your place")}</div>
+          <div className="flex flex-wrap gap-1.5">{uploadButton(t("Add it to your place"))}</div>
         </>
       );
     }
@@ -324,8 +330,9 @@ export function ModelCard({ url }: { url: string }) {
       return (
         <>
           <p className="text-xs leading-relaxed">
-            Roblox isn't accepting Studio's sign-in for uploads right now. Import it yourself, or
-            try again later.
+            {t(
+              "Roblox isn't accepting Studio's sign-in for uploads right now. Import it yourself, or try again later.",
+            )}
           </p>
           <ImportByHand fileName={file.fileName} open />
         </>
@@ -334,7 +341,7 @@ export function ModelCard({ url }: { url: string }) {
     if (!access && accessFailed && studioKey) {
       return (
         <>
-          <output className="block text-xs text-muted-foreground">{SLOWED_DOWN}</output>
+          <output className="block text-xs text-muted-foreground">{t(SLOWED_DOWN)}</output>
           <ImportByHand fileName={file.fileName} />
         </>
       );
@@ -342,7 +349,7 @@ export function ModelCard({ url }: { url: string }) {
     if (access && accessState !== "ready" && studioKey) {
       return (
         <>
-          <p className="text-xs font-medium">Turn on one-click uploads</p>
+          <p className="text-xs font-medium">{t("Turn on one-click uploads")}</p>
           <UploadChecklist access={access} />
           <ImportByHand fileName={file.fileName} />
         </>
@@ -353,7 +360,9 @@ export function ModelCard({ url }: { url: string }) {
         <>
           <ImportByHand fileName={file.fileName} open />
           <p className="text-xs leading-relaxed text-muted-foreground">
-            Importing uploads it too, and Roblox holds you responsible for it. Check it first.
+            {t(
+              "Importing uploads it too, and Roblox holds you responsible for it. Check it first.",
+            )}
           </p>
         </>
       );
@@ -362,11 +371,11 @@ export function ModelCard({ url }: { url: string }) {
       return (
         <>
           <p className="text-xs leading-relaxed">
-            Not uploaded. Nothing went to Roblox, and the file stays in its folder.
+            {t("Not uploaded. Nothing went to Roblox, and the file stays in its folder.")}
           </p>
           <div className="flex flex-wrap gap-1.5">
             <button type="button" className={secondary} onClick={() => setDeclined(false)}>
-              Upload after all
+              {t("Upload after all")}
             </button>
           </div>
         </>
@@ -374,11 +383,11 @@ export function ModelCard({ url }: { url: string }) {
     }
     return (
       <>
-        <p className="text-xs leading-relaxed text-muted-foreground">{RESPONSIBLE}</p>
+        <p className="text-xs leading-relaxed text-muted-foreground">{t(RESPONSIBLE)}</p>
         <div className="flex flex-wrap gap-1.5">
-          {uploadButton("Upload to Roblox")}
+          {uploadButton(t("Upload to Roblox"))}
           <button type="button" className={secondary} onClick={() => setDeclined(true)}>
-            Don't upload
+            {t("Don't upload")}
           </button>
         </div>
       </>
@@ -387,13 +396,13 @@ export function ModelCard({ url }: { url: string }) {
 
   return (
     <section
-      aria-label={`Model ${file.name}`}
+      aria-label={t("Model {name}", { name: file.name })}
       className="mt-2 flex flex-wrap gap-3 rounded-lg border bg-card p-3"
     >
       <div className="w-[148px] flex-none">
         {previewFailed ? (
           <p className="flex h-[124px] items-center rounded-md bg-muted p-2 text-xs text-muted-foreground">
-            Couldn't draw a preview. Open the file to check it before you upload.
+            {t("Couldn't draw a preview. Open the file to check it before you upload.")}
           </p>
         ) : (
           <Suspense fallback={<div className="h-[124px] w-[148px] rounded-md bg-muted" />}>
@@ -411,7 +420,7 @@ export function ModelCard({ url }: { url: string }) {
         <div>
           <h3 className="text-sm font-medium">{file.name}</h3>
           <p className="break-all text-xs text-muted-foreground">
-            {file.fileName}, {Math.max(1, Math.round(file.sizeBytes / 1024))} KB
+            {file.fileName}, {Math.max(1, Math.round(file.sizeBytes / 1024))} {t("KB")}
           </p>
         </div>
         {body()}

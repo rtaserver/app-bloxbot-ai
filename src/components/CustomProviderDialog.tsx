@@ -5,6 +5,7 @@ import {
   useSaveCustomProvider,
 } from "@/hooks/mutations/useCustomProvider";
 import type { CustomProvider } from "@/lib/customProvider";
+import { t } from "@/lib/i18n";
 import { authErrorMessage } from "@/lib/providerAuth";
 
 interface CustomProviderDialogProps {
@@ -67,7 +68,7 @@ function CustomProviderDialog({ provider, onClose, onSaved }: CustomProviderDial
       });
       onSaved(saved);
     } catch (err) {
-      setError(authErrorMessage(err) ?? "Couldn't save the custom provider. Try again.");
+      setError(authErrorMessage(err) ?? t("Couldn't save the custom provider. Try again."));
     } finally {
       setSaving(false);
     }
@@ -84,21 +85,21 @@ function CustomProviderDialog({ provider, onClose, onSaved }: CustomProviderDial
       >
         <div className="flex items-center justify-between gap-2">
           <h5 id="custom-provider-title" className="text-sm font-medium">
-            {editing ? "Edit custom provider" : "Add custom provider"}
+            {editing ? t("Edit custom provider") : t("Add custom provider")}
           </h5>
           <button
             type="button"
             onClick={onClose}
             disabled={saving}
             className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
-            title="Close"
+            title={t("Close")}
           >
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
 
         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-          Connect any provider with an OpenAI-compatible API.
+          {t("Connect any provider with an OpenAI-compatible API.")}
         </p>
 
         {error && (
@@ -119,7 +120,7 @@ function CustomProviderDialog({ provider, onClose, onSaved }: CustomProviderDial
         >
           <div className="space-y-1">
             <label htmlFor="custom-provider-name" className="block text-xs text-muted-foreground">
-              Name
+              {t("Name")}
             </label>
             <input
               id="custom-provider-name"
@@ -129,7 +130,7 @@ function CustomProviderDialog({ provider, onClose, onSaved }: CustomProviderDial
                 setName(e.target.value);
                 setError(null);
               }}
-              placeholder="My provider"
+              placeholder={t("My provider")}
               disabled={saving}
               autoFocus={!editing}
               className="h-8 w-full rounded-md border bg-transparent px-2 text-xs placeholder:text-muted-foreground/40 focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50"
@@ -141,7 +142,7 @@ function CustomProviderDialog({ provider, onClose, onSaved }: CustomProviderDial
               htmlFor="custom-provider-base-url"
               className="block text-xs text-muted-foreground"
             >
-              Base URL
+              {t("Base URL")}
             </label>
             <input
               id="custom-provider-base-url"
@@ -157,7 +158,7 @@ function CustomProviderDialog({ provider, onClose, onSaved }: CustomProviderDial
               className="h-8 w-full rounded-md border bg-transparent px-2 font-mono text-xs placeholder:text-muted-foreground/40 focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50"
             />
             <span className="block text-xs leading-relaxed text-muted-foreground">
-              OpenAI-compatible endpoint, including the version path if it needs one.
+              {t("OpenAI-compatible endpoint, including the version path if it needs one.")}
             </span>
           </div>
 
@@ -166,7 +167,7 @@ function CustomProviderDialog({ provider, onClose, onSaved }: CustomProviderDial
               htmlFor="custom-provider-api-key"
               className="block text-xs text-muted-foreground"
             >
-              API Key{editing ? " (optional)" : ""}
+              {editing ? t("API Key (optional)") : t("API Key")}
             </label>
             <input
               id="custom-provider-api-key"
@@ -176,27 +177,27 @@ function CustomProviderDialog({ provider, onClose, onSaved }: CustomProviderDial
                 setApiKey(e.target.value);
                 setError(null);
               }}
-              placeholder={editing ? "Leave blank to keep the saved key" : "API key"}
+              placeholder={editing ? t("Leave blank to keep the saved key") : t("API key")}
               disabled={saving}
               className="h-8 w-full rounded-md border bg-transparent px-2 font-mono text-xs placeholder:text-muted-foreground/40 focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50"
             />
             {editing && (
               <span className="block text-xs leading-relaxed text-muted-foreground">
-                Leave blank to keep the saved key.
+                {t("Leave blank to keep the saved key.")}
               </span>
             )}
           </div>
 
           <div className="space-y-1">
-            <span className="block text-xs text-muted-foreground">Models</span>
+            <span className="block text-xs text-muted-foreground">{t("Models")}</span>
             {models.map((model, index) => (
               <div key={index} className="flex items-center gap-1">
                 <input
                   type="text"
                   value={model}
                   onChange={(e) => updateModel(index, e.target.value)}
-                  aria-label={`Model ${index + 1}`}
-                  placeholder="Model name"
+                  aria-label={t("Model {number}", { number: index + 1 })}
+                  placeholder={t("Model name")}
                   disabled={saving}
                   className="h-8 w-full rounded-md border bg-transparent px-2 font-mono text-xs placeholder:text-muted-foreground/40 focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50"
                 />
@@ -204,8 +205,8 @@ function CustomProviderDialog({ provider, onClose, onSaved }: CustomProviderDial
                   type="button"
                   onClick={() => removeModel(index)}
                   disabled={saving || models.length === 1}
-                  aria-label={`Remove model ${index + 1}`}
-                  title="Remove model"
+                  aria-label={t("Remove model {number}", { number: index + 1 })}
+                  title={t("Remove model")}
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -219,10 +220,10 @@ function CustomProviderDialog({ provider, onClose, onSaved }: CustomProviderDial
               className="inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
             >
               <Plus className="h-3.5 w-3.5" />
-              Add model
+              {t("Add model")}
             </button>
             <span className="block text-xs leading-relaxed text-muted-foreground">
-              Model IDs from your provider&apos;s API. Add one row for each model you want to use.
+              {t("Model IDs from your provider's API. Add one row for each model you want to use.")}
             </span>
           </div>
 
@@ -233,7 +234,7 @@ function CustomProviderDialog({ provider, onClose, onSaved }: CustomProviderDial
               disabled={saving}
               className="h-8 rounded-md border bg-card px-3 text-xs transition-colors hover:bg-accent disabled:opacity-50"
             >
-              Cancel
+              {t("Cancel")}
             </button>
             <button
               type="submit"
@@ -241,7 +242,7 @@ function CustomProviderDialog({ provider, onClose, onSaved }: CustomProviderDial
               className="inline-flex h-8 items-center gap-1.5 rounded-md bg-foreground px-3 text-xs font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {saving && <Loader2 aria-hidden="true" size={12} className="animate-spin" />}
-              {saving ? "Saving..." : editing ? "Save changes" : "Add provider"}
+              {saving ? t("Saving...") : editing ? t("Save changes") : t("Add provider")}
             </button>
           </div>
         </form>
@@ -273,7 +274,7 @@ export function DeleteCustomProviderDialog({
       await removeMutation.mutateAsync(provider.id);
       onDeleted(provider);
     } catch (err) {
-      setError(authErrorMessage(err) ?? "Couldn't delete the custom provider. Try again.");
+      setError(authErrorMessage(err) ?? t("Couldn't delete the custom provider. Try again."));
     } finally {
       setRemoving(false);
     }
@@ -289,20 +290,21 @@ export function DeleteCustomProviderDialog({
       >
         <div className="flex items-center justify-between gap-2">
           <h5 id="delete-custom-provider-title" className="text-sm font-medium">
-            Delete custom provider
+            {t("Delete custom provider")}
           </h5>
           <button
             type="button"
             onClick={onClose}
             disabled={removing}
             className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
-            title="Close"
+            title={t("Close")}
           >
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
         <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-          Delete {provider.name}? Its API key and model settings will be removed from BloxBot.
+          {t("Delete")} {provider.name}
+          {t("? Its API key and model settings will be removed from BloxBot.")}
         </p>
         {error && (
           <div
@@ -319,7 +321,7 @@ export function DeleteCustomProviderDialog({
             disabled={removing}
             className="h-8 rounded-md border bg-card px-3 text-xs transition-colors hover:bg-accent disabled:opacity-50"
           >
-            Cancel
+            {t("Cancel")}
           </button>
           <button
             type="button"
@@ -328,7 +330,7 @@ export function DeleteCustomProviderDialog({
             className="inline-flex h-8 items-center gap-1.5 rounded-md bg-destructive px-3 text-xs font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             {removing && <Loader2 aria-hidden="true" size={12} className="animate-spin" />}
-            {removing ? "Deleting..." : "Delete"}
+            {removing ? t("Deleting...") : t("Delete")}
           </button>
         </div>
       </div>

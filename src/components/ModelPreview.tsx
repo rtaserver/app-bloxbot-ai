@@ -16,6 +16,7 @@ import {
 } from "three";
 import { FBXLoader } from "three/examples/jsm/loaders/FBXLoader.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { t } from "@/lib/i18n";
 
 const WIDTH = 148;
 const HEIGHT = 124;
@@ -161,7 +162,7 @@ export default function ModelPreview({
       ref={holderRef}
       tabIndex={ready ? 0 : -1}
       role="img"
-      aria-label={`Preview of ${name}. Drag or use the arrow keys to turn it.`}
+      aria-label={t("Preview of {name}. Drag or use the arrow keys to turn it.", { name })}
       className="h-[124px] w-[148px] cursor-grab touch-none overflow-hidden rounded-md bg-muted active:cursor-grabbing"
       onPointerDown={(event) => {
         draggingRef.current = true;

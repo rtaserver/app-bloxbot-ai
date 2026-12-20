@@ -5,6 +5,7 @@ import flipSwitchImage from "@/assets/studio-setup/flip-switch.jpg";
 import openAssistantImage from "@/assets/studio-setup/open-assistant.jpg";
 import openPlaceImage from "@/assets/studio-setup/open-place.jpg";
 import type { StudioMcpProblem } from "@/hooks/useStudioConnection";
+import { t } from "@/lib/i18n";
 
 export const STUDIO_SETUP_STEPS = [
   {
@@ -33,14 +34,14 @@ export const STUDIO_SETUP_STEPS = [
   },
 ] as const;
 
-const PROBLEM_COPY: Record<StudioMcpProblem, string> = {
+const PROBLEM_COPY = {
   not_installed:
     "BloxBot can't find Roblox Studio. Install or update it, then follow the steps above.",
   helper_missing:
     "Roblox Studio isn't ready to connect yet. Open Roblox Studio and let it finish starting, or update it, then follow the steps above.",
   unavailable:
     "Roblox Studio stopped responding. Open it so it can finish updating, or reinstall it if this keeps happening.",
-};
+} as const satisfies Record<StudioMcpProblem, string>;
 
 interface StudioSetupProps {
   connected: boolean;
@@ -115,12 +116,12 @@ function StudioSetup({
             </svg>
           </div>
           <output className="mt-5 block">
-            <h1 className="text-lg font-medium">Studio connected</h1>
+            <h1 className="text-lg font-medium">{t("Studio connected")}</h1>
           </output>
           <p className="mt-2 text-sm text-muted-foreground">
             {needsChoice
-              ? "Choose which place this chat should work in."
-              : "BloxBot is in the driver's seat. You're ready to build."}
+              ? t("Choose which place this chat should work in.")
+              : t("BloxBot is in the driver's seat. You're ready to build.")}
           </p>
           <button
             ref={continueRef}
@@ -128,7 +129,7 @@ function StudioSetup({
             onClick={onContinue}
             className="mt-6 inline-flex h-10 items-center rounded-lg bg-foreground px-6 text-sm font-medium text-background transition-opacity hover:opacity-90"
           >
-            {needsChoice ? "Choose a place" : "Let's build"}
+            {needsChoice ? t("Choose a place") : t("Let's build")}
           </button>
         </section>
       </div>
@@ -147,14 +148,14 @@ function StudioSetup({
         <header className="flex items-center gap-4">
           <BloxBotFace />
           <div className="flex-1">
-            <p className="text-xs font-medium text-muted-foreground">One tiny setup</p>
+            <p className="text-xs font-medium text-muted-foreground">{t("One tiny setup")}</p>
             <h1
               ref={headingRef}
               id="studio-setup-title"
               tabIndex={-1}
               className="text-lg font-medium outline-none"
             >
-              Let&apos;s connect Studio
+              {t("Let's connect Studio")}
             </h1>
           </div>
           {onDismiss ? (
@@ -163,7 +164,7 @@ function StudioSetup({
               onClick={onDismiss}
               className="h-9 shrink-0 rounded-lg border px-4 text-xs font-medium transition-colors hover:bg-muted"
             >
-              Back to chat
+              {t("Back to chat")}
             </button>
           ) : onSkip ? (
             <button
@@ -171,7 +172,7 @@ function StudioSetup({
               onClick={onSkip}
               className="h-9 shrink-0 rounded-lg border px-4 text-xs font-medium transition-colors hover:bg-muted"
             >
-              Skip for now
+              {t("Skip for now")}
             </button>
           ) : null}
         </header>
@@ -180,12 +181,13 @@ function StudioSetup({
           <div className="flex items-center justify-between border-b px-5 py-3">
             <div>
               <output className="sr-only">
-                Step {stepIndex + 1} of {STUDIO_SETUP_STEPS.length}. {step.description}
+                {t("Step")} {stepIndex + 1} {t("of")} {STUDIO_SETUP_STEPS.length}.{" "}
+                {t(step.description)}
               </output>
               <p aria-hidden="true" className="text-xs font-medium text-muted-foreground">
-                Step {stepIndex + 1} of {STUDIO_SETUP_STEPS.length}
+                {t("Step")} {stepIndex + 1} {t("of")} {STUDIO_SETUP_STEPS.length}
               </p>
-              <h2 className="mt-0.5 text-base font-medium">{step.title}</h2>
+              <h2 className="mt-0.5 text-base font-medium">{t(step.title)}</h2>
             </div>
             <div className="flex gap-1.5" aria-hidden="true">
               {STUDIO_SETUP_STEPS.map((item, index) => (
@@ -199,11 +201,11 @@ function StudioSetup({
             </div>
           </div>
 
-          <StudioScreenshot step={stepIndex} image={step.image} alt={step.alt} />
+          <StudioScreenshot step={stepIndex} image={step.image} alt={t(step.alt)} />
 
           <div className="flex items-center justify-between gap-4 border-t px-5 py-3.5">
             <p className="max-w-md text-xs leading-relaxed text-muted-foreground">
-              {step.description}
+              {t(step.description)}
             </p>
             <div className="flex shrink-0 gap-2">
               {stepIndex > 0 && (
@@ -212,7 +214,7 @@ function StudioSetup({
                   onClick={() => setStepIndex((current) => current - 1)}
                   className="h-9 rounded-lg border px-4 text-xs font-medium transition-colors hover:bg-muted"
                 >
-                  Back
+                  {t("Back")}
                 </button>
               )}
               {stepIndex < STUDIO_SETUP_STEPS.length - 1 ? (
@@ -222,7 +224,7 @@ function StudioSetup({
                   onClick={() => setStepIndex((current) => current + 1)}
                   className="h-9 rounded-lg bg-foreground px-4 text-xs font-medium text-background transition-opacity hover:opacity-90"
                 >
-                  Next
+                  {t("Next")}
                 </button>
               ) : (
                 <button
@@ -256,7 +258,7 @@ function StudioSetup({
                       />
                     </svg>
                   )}
-                  {checking ? "Checking..." : "Check now"}
+                  {checking ? t("Checking...") : t("Check now")}
                 </button>
               )}
             </div>
@@ -268,7 +270,7 @@ function StudioSetup({
             <output className="flex max-w-lg items-start justify-center gap-2">
               <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-red-400" aria-hidden="true" />
               <span>
-                {PROBLEM_COPY[problem]}
+                {t(PROBLEM_COPY[problem])}
                 {problem === "not_installed" ? (
                   <>
                     {" "}
@@ -278,7 +280,7 @@ function StudioSetup({
                       rel="noreferrer"
                       className="underline hover:text-foreground"
                     >
-                      Get Roblox Studio
+                      {t("Get Roblox Studio")}
                     </a>
                   </>
                 ) : null}
@@ -287,14 +289,14 @@ function StudioSetup({
           ) : notFound ? null : (
             <p className="flex items-center gap-2">
               <span className="h-2 w-2 animate-pulse rounded-full bg-amber-400" />
-              Looking for Roblox Studio
+              {t("Looking for Roblox Studio")}
             </p>
           )}
           <output>
             {notFound && !problem
-              ? "Not found yet. Check these steps, then restart Studio."
+              ? t("Not found yet. Check these steps, then restart Studio.")
               : notFound
-                ? "Not found yet."
+                ? t("Not found yet.")
                 : null}
           </output>
           {stepIndex < STUDIO_SETUP_STEPS.length - 1 ? (
@@ -306,7 +308,7 @@ function StudioSetup({
               aria-busy={checking}
               className="underline underline-offset-2 hover:text-foreground aria-busy:opacity-60"
             >
-              Check now
+              {t("Check now")}
             </button>
           ) : null}
         </div>

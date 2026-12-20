@@ -1,3 +1,4 @@
+import { type MessageKey, t } from "@/lib/i18n";
 import type { ProviderAuthMethod } from "@/lib/opencode/types";
 
 export type AuthPrompt = NonNullable<ProviderAuthMethod["prompts"]>[number];
@@ -16,7 +17,10 @@ export interface AuthMethodOption {
 }
 
 // OpenCode labels are written for its terminal UI; these read better as buttons.
-const METHOD_COPY: Record<string, Record<string, { title: string; description: string }>> = {
+const METHOD_COPY: Record<
+  string,
+  Record<string, { title: MessageKey; description: MessageKey }>
+> = {
   openai: {
     "ChatGPT Pro/Plus (browser)": {
       title: "Sign in with ChatGPT",
@@ -42,7 +46,7 @@ export function authMethodOptions(
   methods: ProviderAuthMethod[] | undefined,
 ): AuthMethodOption[] {
   if (!methods || methods.length === 0) {
-    return [{ index: -1, type: "api", label: "API key", title: "Use an API key", prompts: [] }];
+    return [{ index: -1, type: "api", label: "API key", title: t("Use an API key"), prompts: [] }];
   }
   return methods.map((method, index) => {
     const copy = METHOD_COPY[providerId]?.[method.label];
@@ -50,8 +54,8 @@ export function authMethodOptions(
       index,
       type: method.type,
       label: method.label,
-      title: copy?.title ?? (method.type === "api" ? "Use an API key" : method.label),
-      description: copy?.description,
+      title: copy ? t(copy.title) : method.type === "api" ? t("Use an API key") : method.label,
+      description: copy ? t(copy.description) : undefined,
       prompts: method.prompts ?? [],
     };
   });
@@ -130,15 +134,17 @@ export function oauthRecovery(
     const deviceCodeOption = options.find((o) => o.label === "ChatGPT Pro/Plus (headless)");
     if (deviceCodeOption) {
       return {
-        hint: "This usually means the Codex app or Codex CLI is open. Sign in with a device code instead, or quit Codex and restart BloxBot.",
+        hint: t(
+          "This usually means the Codex app or Codex CLI is open. Sign in with a device code instead, or quit Codex and restart BloxBot.",
+        ),
         suggestedIndex: deviceCodeOption.index,
       };
     }
   }
-  return { hint: "Try again, or pick another way to connect." };
+  return { hint: t("Try again, or pick another way to connect.") };
 }
 
-const CONNECT_HINTS: Record<string, string> = {
+const CONNECT_HINTS: Record<string, MessageKey> = {
   opencode: "More models, pay as you go with a Zen key",
   "opencode-go": "Subscription for open coding models, from $10/month",
   openai: "ChatGPT Plus or Pro plan, or an API key",
@@ -148,12 +154,13 @@ const CONNECT_HINTS: Record<string, string> = {
 
 /** One line on how a provider connects, so plan holders can find their way in. */
 export function connectHint(providerId: string, methods: ProviderAuthMethod[] | undefined) {
-  if (CONNECT_HINTS[providerId]) return CONNECT_HINTS[providerId];
+  const known = CONNECT_HINTS[providerId];
+  if (known) return t(known);
   const hasOAuth = methods?.some((m) => m.type === "oauth") ?? false;
   const hasApi = !methods || methods.length === 0 || methods.some((m) => m.type === "api");
-  if (hasOAuth && hasApi) return "Sign in or use an API key";
-  if (hasOAuth) return "Sign in with your account";
-  return "API key";
+  if (hasOAuth && hasApi) return t("Sign in or use an API key");
+  if (hasOAuth) return t("Sign in with your account");
+  return t("API key");
 }
 
 /**
@@ -162,7 +169,7 @@ export function connectHint(providerId: string, methods: ProviderAuthMethod[] | 
  * models BloxBot includes, so they shouldn't read as a Zen account.
  */
 export function providerDisplayName(provider: { id: string; name: string; source?: string }) {
-  return isFreeTier(provider) ? "Free models" : provider.name;
+  return isFreeTier(provider) ? t("Free models") : provider.name;
 }
 
 /**

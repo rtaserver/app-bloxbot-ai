@@ -10,7 +10,7 @@ import {
   type SessionStructuredError,
   type PermissionRequest as V2PermissionRequest,
 } from "@opencode/client";
-
+import { t } from "@/lib/i18n";
 import { EventTranslator } from "./events";
 import {
   historyToMessages,
@@ -401,7 +401,7 @@ export function createOpencodeClient(options: {
     }
     info.error = {
       name: "StructuredOutputError",
-      data: { message: "The model did not return the requested JSON.", retries: attempts },
+      data: { message: t("The model did not return the requested JSON."), retries: attempts },
     } as AssistantMessage["error"];
     return { info, parts: [] };
   };
@@ -619,7 +619,8 @@ export function createOpencodeClient(options: {
           settle(requestOptions, async () => {
             const { methods } = await integration(input.providerID);
             const method = connectable(methods)[input.method];
-            if (method?.type !== "oauth") throw new Error("This sign-in method isn't available.");
+            if (method?.type !== "oauth")
+              throw new Error(t("This sign-in method isn't available."));
             const attempt = await api.integration.oauth.connect({
               integrationID: input.providerID,
               methodID: method.id,
@@ -639,7 +640,7 @@ export function createOpencodeClient(options: {
         ) =>
           settle(requestOptions, async () => {
             const attemptID = oauthAttempts.get(input.providerID);
-            if (!attemptID) throw new Error("Start the sign-in again.");
+            if (!attemptID) throw new Error(t("Start the sign-in again."));
             const ids = { integrationID: input.providerID, attemptID, location };
             if (input.code) {
               await api.integration.oauth.complete({ ...ids, code: input.code });
@@ -650,7 +651,7 @@ export function createOpencodeClient(options: {
               const { data: status } = await api.integration.oauth.status(ids);
               if (status.status === "complete") break;
               if (status.status === "failed") throw new Error(status.message);
-              if (status.status === "expired") throw new Error("The sign-in timed out.");
+              if (status.status === "expired") throw new Error(t("The sign-in timed out."));
               await sleep(OAUTH_POLL_MS);
             }
             await api.integration.oauth.complete(ids).catch(() => undefined);
@@ -680,7 +681,7 @@ export function createOpencodeClient(options: {
         settle(requestOptions, async () => {
           const { methods, connections } = await integration(input.providerID);
           const method = connectable(methods)[input.methodIndex];
-          if (method?.type !== "external") throw new Error("Choose a way to connect first.");
+          if (method?.type !== "external") throw new Error(t("Choose a way to connect first."));
           await api.integration.connect.external({
             integrationID: input.providerID,
             methodID: method.id,
@@ -742,7 +743,7 @@ export function createOpencodeClient(options: {
             const requests = await api.permission.request.list({ location });
             sessionID = requests.data.find((request) => request.id === input.requestID)?.sessionID;
           }
-          if (!sessionID) throw new Error("This approval request is no longer open.");
+          if (!sessionID) throw new Error(t("This approval request is no longer open."));
           await api.permission.reply({
             sessionID,
             requestID: input.requestID,
@@ -789,7 +790,7 @@ export function createOpencodeClient(options: {
     if (known) return known;
     const open = await api.form.list({ location });
     const form = open.data.find((candidate) => candidate.id === formID);
-    if (!form) throw new Error("This question is no longer open.");
+    if (!form) throw new Error(t("This question is no longer open."));
     return form;
   };
 

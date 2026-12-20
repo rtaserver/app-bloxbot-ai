@@ -65,6 +65,7 @@ describe("the saved model", () => {
     const message = vi.spyOn(notify, "message");
     mocks.loadConfig.mockResolvedValue({
       ...DEFAULT_APP_CONFIG,
+      language: "en",
       analyticsNoticeVersion: 99,
       lastModel: "opencode/nemotron-3-ultra-free",
     });

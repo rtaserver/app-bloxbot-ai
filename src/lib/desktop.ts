@@ -15,6 +15,7 @@ import {
   type ExplorerSyncResult,
   ExplorerSyncResultSchema,
 } from "@/lib/explorer";
+import { t } from "@/lib/i18n";
 import {
   type AppConfig,
   AppConfigPatchSchema,
@@ -232,90 +233,97 @@ const decodeBridgeValue =
 function makeBridgeEffects(api: DesktopApi): DesktopEffects {
   return {
     getExplorerNodeDetails: (studioId, request) =>
-      invoke("Failed to read this object from Studio", () =>
+      invoke(t("Failed to read this object from Studio"), () =>
         api.getExplorerNodeDetails(studioId, request),
       ).pipe(
-        decodeBridgeValue("Object details are invalid", Schema.NullOr(ExplorerNodeDetailsSchema)),
+        decodeBridgeValue(
+          t("Object details are invalid"),
+          Schema.NullOr(ExplorerNodeDetailsSchema),
+        ),
       ),
     editExplorerObject: (studioId, edit) =>
-      invoke("Failed to change this object in Studio", () =>
+      invoke(t("Failed to change this object in Studio"), () =>
         api.editExplorerObject(studioId, edit),
-      ).pipe(decodeBridgeValue("Studio's answer is invalid", ExplorerEditResultSchema)),
+      ).pipe(decodeBridgeValue(t("Studio's answer is invalid"), ExplorerEditResultSchema)),
     syncExplorerTree: (studioId, request) =>
-      invoke("Failed to read Studio's instance tree", () =>
+      invoke(t("Failed to read Studio's instance tree"), () =>
         api.syncExplorerTree(studioId, request),
-      ).pipe(decodeBridgeValue("Studio's instance tree is invalid", ExplorerSyncResultSchema)),
-    getOpenCodeInfo: invoke("Failed to get OpenCode connection details", () =>
+      ).pipe(decodeBridgeValue(t("Studio's instance tree is invalid"), ExplorerSyncResultSchema)),
+    getOpenCodeInfo: invoke(t("Failed to get OpenCode connection details"), () =>
       api.getOpenCodeInfo(),
-    ).pipe(decodeBridgeValue("OpenCode connection details are invalid", OpenCodeInfoSchema)),
-    getOpenCodeInstallFolder: invoke("Failed to get the OpenCode folder", () =>
+    ).pipe(decodeBridgeValue(t("OpenCode connection details are invalid"), OpenCodeInfoSchema)),
+    getOpenCodeInstallFolder: invoke(t("Failed to get the OpenCode folder"), () =>
       api.getOpenCodeInstallFolder(),
-    ).pipe(decodeBridgeValue("OpenCode folder is invalid", Schema.NullOr(Schema.String))),
-    getStudioMcpStatus: invoke("Failed to get the Studio MCP status", () =>
+    ).pipe(decodeBridgeValue(t("OpenCode folder is invalid"), Schema.NullOr(Schema.String))),
+    getStudioMcpStatus: invoke(t("Failed to get the Studio MCP status"), () =>
       api.getStudioMcpStatus(),
-    ).pipe(decodeBridgeValue("Studio MCP status is invalid", StudioMcpStatusSchema)),
-    getVersion: invoke("Failed to get the app version", () => api.getVersion()).pipe(
-      decodeBridgeValue("Desktop app version is invalid", Schema.String),
+    ).pipe(decodeBridgeValue(t("Studio MCP status is invalid"), StudioMcpStatusSchema)),
+    getVersion: invoke(t("Failed to get the app version"), () => api.getVersion()).pipe(
+      decodeBridgeValue(t("Desktop app version is invalid"), Schema.String),
     ),
-    getInstructionFiles: invoke("Failed to read instruction files", () =>
+    getInstructionFiles: invoke(t("Failed to read instruction files"), () =>
       api.getInstructionFiles(),
-    ).pipe(decodeBridgeValue("Instruction files are invalid", Schema.Array(InstructionFileSchema))),
-    openUrl: (url) => invoke("Failed to open the URL", () => api.openUrl(url)),
-    showSystemNotification: (notification) =>
-      invoke("Failed to show a system notification", () =>
-        api.showSystemNotification(notification),
-      ).pipe(decodeBridgeValue("System notification result is invalid", Schema.Boolean)),
-    loadConfig: invoke("Failed to load configuration", () => api.loadConfig()).pipe(
-      decodeBridgeValue("Desktop configuration is invalid", AppConfigSchema),
+    ).pipe(
+      decodeBridgeValue(t("Instruction files are invalid"), Schema.Array(InstructionFileSchema)),
     ),
-    patchConfig: (patch) => invoke("Failed to save configuration", () => api.patchConfig(patch)),
+    openUrl: (url) => invoke(t("Failed to open the URL"), () => api.openUrl(url)),
+    showSystemNotification: (notification) =>
+      invoke(t("Failed to show a system notification"), () =>
+        api.showSystemNotification(notification),
+      ).pipe(decodeBridgeValue(t("System notification result is invalid"), Schema.Boolean)),
+    loadConfig: invoke(t("Failed to load configuration"), () => api.loadConfig()).pipe(
+      decodeBridgeValue(t("Desktop configuration is invalid"), AppConfigSchema),
+    ),
+    patchConfig: (patch) => invoke(t("Failed to save configuration"), () => api.patchConfig(patch)),
     setSystemPrompt: (systemPrompt) =>
-      invoke("Failed to save the system prompt", () => api.setSystemPrompt(systemPrompt)),
+      invoke(t("Failed to save the system prompt"), () => api.setSystemPrompt(systemPrompt)),
     getProviderBaseUrl: (providerID) =>
-      invoke("Failed to read the provider base URL", () => api.getProviderBaseUrl(providerID)).pipe(
-        decodeBridgeValue("Provider base URL is invalid", Schema.NullOr(Schema.String)),
-      ),
+      invoke(t("Failed to read the provider base URL"), () =>
+        api.getProviderBaseUrl(providerID),
+      ).pipe(decodeBridgeValue(t("Provider base URL is invalid"), Schema.NullOr(Schema.String))),
     setProviderBaseUrl: (providerID, baseURL) =>
-      invoke("Failed to save the provider base URL", () =>
+      invoke(t("Failed to save the provider base URL"), () =>
         api.setProviderBaseUrl(providerID, baseURL),
       ),
-    getCustomProviders: invoke("Failed to read custom providers", () =>
+    getCustomProviders: invoke(t("Failed to read custom providers"), () =>
       api.getCustomProviders(),
     ).pipe(
       decodeBridgeValue(
-        "Custom providers are invalid",
+        t("Custom providers are invalid"),
         Schema.mutable(Schema.Array(CustomProviderSchema)),
       ),
     ),
     saveCustomProvider: (input) =>
-      invoke("Failed to save the custom provider", () => api.saveCustomProvider(input)).pipe(
-        decodeBridgeValue("Custom provider is invalid", CustomProviderSchema),
+      invoke(t("Failed to save the custom provider"), () => api.saveCustomProvider(input)).pipe(
+        decodeBridgeValue(t("Custom provider is invalid"), CustomProviderSchema),
       ),
     removeCustomProvider: (providerID) =>
-      invoke("Failed to remove the custom provider", () => api.removeCustomProvider(providerID)),
-    checkForUpdate: invoke("Failed to check for updates", () => api.checkForUpdate()).pipe(
-      decodeBridgeValue("Update information is invalid", Schema.NullOr(UpdateInfoSchema)),
+      invoke(t("Failed to remove the custom provider"), () => api.removeCustomProvider(providerID)),
+    checkForUpdate: invoke(t("Failed to check for updates"), () => api.checkForUpdate()).pipe(
+      decodeBridgeValue(t("Update information is invalid"), Schema.NullOr(UpdateInfoSchema)),
     ),
-    installUpdate: invoke("Failed to install the update", () => api.installUpdate()),
-    relaunch: invoke("Failed to relaunch the app", () => api.relaunch()),
-    getBlenderToolsState: invoke("Failed to check Blender", () => api.getBlenderToolsState()),
-    installBlenderTools: invoke("Failed to set up Blender", () => api.installBlenderTools()),
-    cancelBlenderTools: invoke("Failed to stop setting up Blender", () => api.cancelBlenderTools()),
-    openBlender: invoke("Failed to open Blender", () => api.openBlender()),
-    removeBlenderTools: invoke("Failed to remove Blender", () => api.removeBlenderTools()),
+    installUpdate: invoke(t("Failed to install the update"), () => api.installUpdate()),
+    relaunch: invoke(t("Failed to relaunch the app"), () => api.relaunch()),
+    getBlenderToolsState: invoke(t("Failed to check Blender"), () => api.getBlenderToolsState()),
+    installBlenderTools: invoke(t("Failed to set up Blender"), () => api.installBlenderTools()),
+    cancelBlenderTools: invoke(t("Failed to stop setting up Blender"), () =>
+      api.cancelBlenderTools(),
+    ),
+    openBlender: invoke(t("Failed to open Blender"), () => api.openBlender()),
+    removeBlenderTools: invoke(t("Failed to remove Blender"), () => api.removeBlenderTools()),
     getUploadAccess: (studioKey, modelUrl) =>
-      invoke("Failed to check uploads", () => api.getUploadAccess(studioKey, modelUrl)),
-    readModelFile: (url) => invoke("Failed to read the model", () => api.readModelFile(url)),
+      invoke(t("Failed to check uploads"), () => api.getUploadAccess(studioKey, modelUrl)),
+    readModelFile: (url) => invoke(t("Failed to read the model"), () => api.readModelFile(url)),
     uploadModelToPlace: (url, studioKey, hash, addOnly) =>
-      invoke("Failed to upload the model", () =>
+      invoke(t("Failed to upload the model"), () =>
         api.uploadModelToPlace(url, studioKey, hash, addOnly),
       ),
-    discoverStudioTargets: invoke("Failed to discover Studio targets", () =>
+    discoverStudioTargets: invoke(t("Failed to discover Studio targets"), () =>
       api.discoverStudioTargets(),
-    ).pipe(decodeBridgeValue("Studio target discovery is invalid", StudioTargetDiscoverySchema)),
+    ).pipe(decodeBridgeValue(t("Studio target discovery is invalid"), StudioTargetDiscoverySchema)),
     selectStudioTarget: (targetKey) =>
-      invoke("Failed to select the Studio target", () => api.selectStudioTarget(targetKey)).pipe(
-        decodeBridgeValue("Studio target selection is invalid", StudioTargetSelectionSchema),
+      invoke(t("Failed to select the Studio target"), () => api.selectStudioTarget(targetKey)).pipe(
+        decodeBridgeValue(t("Studio target selection is invalid"), StudioTargetSelectionSchema),
       ),
   };
 }

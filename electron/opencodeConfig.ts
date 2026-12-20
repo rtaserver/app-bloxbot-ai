@@ -9,6 +9,7 @@ import {
   isValidProviderId,
   normalizeProviderBaseUrl,
 } from "../src/lib/customProvider";
+import { t } from "../src/lib/i18n/messages";
 import { STUDIO_MCP_SERVER_NAME } from "../src/lib/studioMcp";
 import { DEFAULT_SYSTEM_PROMPT } from "../src/lib/systemPrompt";
 
@@ -177,7 +178,7 @@ export function existingProviders(contents: string | null): Record<string, unkno
 
 export function providerBaseUrl(contents: string, providerID: string): string | null {
   if (!isValidProviderId(providerID)) {
-    throw new Error("Provider ID is invalid");
+    throw new Error(t("Provider ID is invalid"));
   }
   const config = JSON.parse(contents) as unknown;
   if (!isRecord(config)) return null;
@@ -195,7 +196,7 @@ export function withProviderBaseUrl(
   baseURL: string | null,
 ): string {
   if (!isValidProviderId(providerID)) {
-    throw new Error("Provider ID is invalid");
+    throw new Error(t("Provider ID is invalid"));
   }
 
   const config = JSON.parse(contents) as JsonRecord;
@@ -281,16 +282,16 @@ export function saveCustomProvider(
 ): { contents: string; provider: CustomProvider } {
   const clean = cleanCustomProviderInput(input);
   const config = JSON.parse(contents) as unknown;
-  if (!isRecord(config)) throw new Error("OpenCode configuration is invalid");
+  if (!isRecord(config)) throw new Error(t("OpenCode configuration is invalid"));
   if (config.providers === undefined) config.providers = {};
-  if (!isRecord(config.providers)) throw new Error("OpenCode configuration is invalid");
+  if (!isRecord(config.providers)) throw new Error(t("OpenCode configuration is invalid"));
   const providers = config.providers;
   const requestedId = clean.id;
   let id: string;
 
   if (requestedId !== undefined) {
     if (!isCustomProviderEntry(requestedId, providers[requestedId])) {
-      throw new Error("Custom provider not found");
+      throw new Error(t("Custom provider not found"));
     }
     id = requestedId;
   } else {
@@ -315,12 +316,12 @@ export function saveCustomProvider(
 }
 
 export function removeCustomProvider(contents: string, providerID: string): string {
-  if (!isValidProviderId(providerID)) throw new Error("Provider ID is invalid");
+  if (!isValidProviderId(providerID)) throw new Error(t("Provider ID is invalid"));
   const config = JSON.parse(contents) as unknown;
-  if (!isRecord(config)) throw new Error("OpenCode configuration is invalid");
+  if (!isRecord(config)) throw new Error(t("OpenCode configuration is invalid"));
   const providers = providersOf(config);
   if (!providers || !isCustomProviderEntry(providerID, providers[providerID])) {
-    throw new Error("Custom provider not found");
+    throw new Error(t("Custom provider not found"));
   }
   delete providers[providerID];
   if (Object.keys(providers).length === 0) delete config.providers;

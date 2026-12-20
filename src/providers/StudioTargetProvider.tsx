@@ -16,6 +16,7 @@ import {
   setStudioAnalyticsContext,
 } from "@/lib/analytics";
 import { desktop } from "@/lib/desktop";
+import { type MessageKey, t } from "@/lib/i18n";
 import { useActiveSession } from "@/providers/ActiveSessionProvider";
 import { useOpenCodeClient } from "@/providers/OpenCodeClientProvider";
 import type { StudioTarget } from "@/types/studioTarget";
@@ -98,7 +99,8 @@ function discoveredPlaceIds(targets: readonly StudioTarget[]): string[] {
 }
 
 /** Shown only when Studio's helper is missing, which is when a link to get Studio helps. */
-export const STUDIO_NOT_INSTALLED = "BloxBot can't find Roblox Studio. Check it's installed.";
+export const STUDIO_NOT_INSTALLED: MessageKey =
+  "BloxBot can't find Roblox Studio. Check it's installed.";
 
 /**
  * A closed Studio lists nothing rather than failing, so a failure means Studio's helper is missing,
@@ -109,11 +111,13 @@ async function discoveryErrorMessage(): Promise<string> {
   try {
     state = (await desktop.getStudioMcpStatus()).state;
   } catch {}
-  if (state === "not_installed") return STUDIO_NOT_INSTALLED;
+  if (state === "not_installed") return t(STUDIO_NOT_INSTALLED);
   if (state === "helper_missing")
-    return "Roblox Studio isn't ready to connect yet. Open it and let it finish starting, then refresh.";
-  if (state === "unavailable") return "Roblox Studio stopped responding. Open it, then refresh.";
-  return "Couldn't reach Roblox Studio. Refresh to try again.";
+    return t(
+      "Roblox Studio isn't ready to connect yet. Open it and let it finish starting, then refresh.",
+    );
+  if (state === "unavailable") return t("Roblox Studio stopped responding. Open it, then refresh.");
+  return t("Couldn't reach Roblox Studio. Refresh to try again.");
 }
 
 /** For a chat with no Studio, so the agent doesn't go looking for one and change the wrong place. */
@@ -408,7 +412,7 @@ export function StudioTargetProvider({ children }: { children: ReactNode }) {
       } catch (error) {
         if (operation !== operationRef.current) return false;
         errorSourceRef.current = "select";
-        setError("That Studio window is no longer available. Refresh and choose another.");
+        setError(t("That Studio window is no longer available. Refresh and choose another."));
         posthog.capture(
           "studio_target_verification_failed",
           errorAnalyticsProperties("studio_target", "verification", error, {
@@ -591,19 +595,28 @@ export function StudioTargetProvider({ children }: { children: ReactNode }) {
   const sendBlock =
     withoutStudio || targets.length === 0
       ? status === "loading" && !withoutStudio && !findingForAWhile
-        ? "Finding Studios."
+        ? t("Finding Studios.")
         : null
       : // What's listed is from before the check failed, so it can't say the place is closed.
         missing && discoveryFailed
-        ? `Couldn't check if ${placeName(missing.label)} is open. Refresh, or work without Studio.`
+        ? t("Couldn't check if {place} is open. Refresh, or work without Studio.", {
+            place: placeName(missing.label),
+          })
         : missing && twins > 1
-          ? `${twins} places named ${placeName(missing.label)} are open. Choose one, or work without Studio.`
+          ? t("{count} places named {place} are open. Choose one, or work without Studio.", {
+              count: twins,
+              place: placeName(missing.label),
+            })
           : missing && nameMatch
-            ? `Is the open ${placeName(missing.label)} this chat's place? Choose it, or work without Studio.`
+            ? t("Is the open {place} this chat's place? Choose it, or work without Studio.", {
+                place: placeName(missing.label),
+              })
             : missing
-              ? `${placeName(missing.label)} isn't open. Reopen it, choose another, or work without Studio.`
+              ? t("{place} isn't open. Reopen it, choose another, or work without Studio.", {
+                  place: placeName(missing.label),
+                })
               : unknownPlace && !selected
-                ? "Choose which Studio this chat worked in, or work without Studio."
+                ? t("Choose which Studio this chat worked in, or work without Studio.")
                 : null;
 
   // Finding Studios is normally a moment. A stuck helper mustn't keep every chat from sending.

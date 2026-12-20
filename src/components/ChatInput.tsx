@@ -24,6 +24,7 @@ import { useIsBusy } from "@/hooks/useSessionStatuses";
 import { useTodos } from "@/hooks/useTodos";
 import { analyticsProperties } from "@/lib/analytics";
 import { EXPLORER_WAIT_NOTICES, OBJECT_DRAG_NAME_TYPE, OBJECT_DRAG_TYPE } from "@/lib/explorer";
+import { type MessageKey, t } from "@/lib/i18n";
 import { notify } from "@/lib/notifications";
 import { needsStudio } from "@/lib/promptSuggestions";
 import { splitModelKey } from "@/lib/splitModelKey";
@@ -144,7 +145,10 @@ const LightboxOverlay = memo(function LightboxOverlay({
       <img
         key={animKey}
         src={urls[index]}
-        alt={`Attachment ${index + 1} of ${urls.length}`}
+        alt={t("Attachment {index} of {count}", {
+          index: index + 1,
+          count: urls.length,
+        })}
         className={`max-h-[85vh] max-w-[90vw] rounded-lg object-contain shadow-2xl ${slideClass}`}
         onClick={(e) => e.stopPropagation()}
       />
@@ -207,7 +211,7 @@ const SendButton = memo(function SendButton({
           onClick={() =>
             abort.mutate(undefined, {
               onError: (error) => {
-                notify.error("Couldn't stop the session", {
+                notify.error(t("Couldn't stop the session"), {
                   description: error.message,
                 });
               },
@@ -215,7 +219,7 @@ const SendButton = memo(function SendButton({
           }
           disabled={abort.isPending}
           className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-secondary text-foreground transition-colors hover:bg-accent hover:text-foreground"
-          title="Stop"
+          title={t("Stop")}
         >
           <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor">
             <rect x="4" y="4" width="16" height="16" rx="2" />
@@ -228,7 +232,7 @@ const SendButton = memo(function SendButton({
           disabled={(!text.trim() && !hasAttachments) || !canSend}
           aria-disabled={!!blockedReason}
           className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-opacity disabled:opacity-30 aria-disabled:opacity-30"
-          title={blockedReason ?? "Send"}
+          title={blockedReason ?? t("Send")}
         >
           <svg
             width="12"
@@ -249,7 +253,7 @@ const SendButton = memo(function SendButton({
   );
 });
 
-const EFFORT_LABELS: Record<string, string> = {
+const EFFORT_LABELS: Record<string, MessageKey> = {
   none: "No",
   minimal: "Minimal",
   low: "Low",
@@ -261,8 +265,9 @@ const EFFORT_LABELS: Record<string, string> = {
 
 /** OpenCode's names for a model's thinking levels, or Auto when the model decides. */
 function effortLabel(variant: string | null): string {
-  if (!variant) return "Auto";
-  return EFFORT_LABELS[variant] ?? variant;
+  if (!variant) return t("Auto");
+  const label = EFFORT_LABELS[variant];
+  return label ? t(label) : variant;
 }
 
 /** What was in the message box when something else took over the screen, by chat. */
@@ -428,7 +433,7 @@ function ChatInput({
       const failed = failedSendRef.current;
       failedSendRef.current = null;
       if (!failed || activeSessionIdRef.current !== failed.sessionId) return;
-      notify.error("Message not sent", { description: error.message });
+      notify.error(t("Message not sent"), { description: error.message });
       if (failed.text) promptEditorRef.current?.insertText(failed.text);
       setAttachments((current) => {
         const currentIds = new Set(current.map((attachment) => attachment.id));
@@ -544,12 +549,12 @@ function ChatInput({
       const toAdd: File[] = [];
       for (const file of Array.from(files)) {
         if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
-          notify.error("That file isn't an image. Try a PNG, JPEG, GIF, or WebP instead.");
+          notify.error(t("That file isn't an image. Try a PNG, JPEG, GIF, or WebP instead."));
           triggerRejectShake();
           continue;
         }
         if (file.size > MAX_IMAGE_SIZE) {
-          notify.error("That image is too large. Please use one under 20 MB.");
+          notify.error(t("That image is too large. Please use one under 20 MB."));
           triggerRejectShake();
           continue;
         }
@@ -567,7 +572,7 @@ function ChatInput({
         if (r.status === "fulfilled") {
           succeeded.push(r.value);
         } else {
-          notify.error("Failed to read an image file");
+          notify.error(t("Failed to read an image file"));
           triggerRejectShake();
         }
       }
@@ -575,13 +580,13 @@ function ChatInput({
       setAttachments((prev) => {
         const remaining = MAX_ATTACHMENTS - prev.length;
         if (remaining <= 0) {
-          notify.error(`Maximum ${MAX_ATTACHMENTS} images allowed`);
+          notify.error(t("Maximum {count} images allowed", { count: MAX_ATTACHMENTS }));
           triggerRejectShake();
           return prev;
         }
         const allowed = succeeded.slice(0, remaining);
         if (succeeded.length > remaining) {
-          notify.error(`Only ${remaining} more image(s) allowed`);
+          notify.error(t("Only {count} more image(s) allowed", { count: remaining }));
           triggerRejectShake();
         }
         return [
@@ -711,7 +716,7 @@ function ChatInput({
       images,
       system: studioTargetReference,
       onFailed: (error) => {
-        notify.error("Command failed", { description: error.message });
+        notify.error(t("Command failed"), { description: error.message });
         if (activeSessionIdRef.current !== activeSessionId) return;
         promptEditorRef.current?.insertText(submittedText);
         setAttachments(submittedAttachments);
@@ -754,7 +759,7 @@ function ChatInput({
     ? (allModels.find(
         (model) => model.providerId === selectedProviderId && model.id === selectedModelId,
       )?.name ?? selectedModelId)
-    : "Select model";
+    : t("Select model");
 
   function renderProviderGroup(
     providerId: string,
@@ -771,7 +776,7 @@ function ChatInput({
               key={fullId}
               checked={selectedModel === fullId}
               disabled={refused}
-              description={refused ? "Not offered in your region" : undefined}
+              description={refused ? t("Not offered in your region") : undefined}
               className={refused ? "opacity-60" : undefined}
               onClick={() => handleModelClick(model)}
             >
@@ -800,7 +805,7 @@ function ChatInput({
                   return runCommand(`/goal ${command}`, {
                     system: studioTargetReference,
                     onFailed: (error) =>
-                      notify.error("Command failed", { description: error.message }),
+                      notify.error(t("Command failed"), { description: error.message }),
                   });
                 }}
               />
@@ -846,7 +851,7 @@ function ChatInput({
                   <button
                     onClick={() => removeAttachment(a.id)}
                     className="absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-foreground text-background opacity-0 transition-opacity group-hover:opacity-100"
-                    title="Remove"
+                    title={t("Remove")}
                   >
                     <svg
                       width="8"
@@ -879,12 +884,12 @@ function ChatInput({
               objectsUnavailable={
                 !studioId
                   ? (studioTarget?.targets.length ?? 0) > 0
-                    ? "Choose a Studio to reference its objects."
-                    : "Open a place in Studio to reference its objects."
+                    ? t("Choose a Studio to reference its objects.")
+                    : t("Open a place in Studio to reference its objects.")
                   : objectsWaiting
-                    ? EXPLORER_WAIT_NOTICES[objectsWaiting]
+                    ? t(EXPLORER_WAIT_NOTICES[objectsWaiting])
                     : objectsFailed
-                      ? "Couldn't read this place in Studio. Type @ again to retry."
+                      ? t("Couldn't read this place in Studio. Type @ again to retry.")
                       : null
               }
               onObjectsWanted={requestSync}
@@ -908,9 +913,9 @@ function ChatInput({
               placeholder={
                 isDragging
                   ? isDraggingObject
-                    ? "Drop to reference this object..."
-                    : "Drop images here..."
-                  : "Describe what you want to build..."
+                    ? t("Drop to reference this object...")
+                    : t("Drop images here...")
+                  : t("Describe what you want to build...")
               }
             />
           </div>
@@ -920,7 +925,7 @@ function ChatInput({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 className={`flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground ${rejectShake ? "animate-reject-shake text-destructive" : ""}`}
-                title="Attach images"
+                title={t("Attach images")}
               >
                 <Paperclip aria-hidden="true" size={14} />
               </button>
@@ -947,13 +952,15 @@ function ChatInput({
                     inputRef={modelSearchRef}
                     value={modelSearch}
                     onChange={setModelSearch}
-                    placeholder="Search models..."
+                    placeholder={t("Search models...")}
                   />
                   <div className="min-h-0 flex-1 overflow-y-auto p-1">
                     {modelsByProvider.map(([id, group]) => renderProviderGroup(id, group))}
                     {modelsByProvider.length === 0 && (
                       <MenuLabel className="text-center">
-                        {modelSearch ? `No models matching "${modelSearch}"` : "No models yet"}
+                        {modelSearch
+                          ? t('No models matching "{query}"', { query: modelSearch })
+                          : t("No models yet")}
                       </MenuLabel>
                     )}
                   </div>
@@ -972,7 +979,7 @@ function ChatInput({
                         }}
                       >
                         <Plus aria-hidden="true" size={14} className="shrink-0" />
-                        Add providers and models
+                        {t("Add providers and models")}
                       </MenuItem>
                     </div>
                   ) : null}
@@ -983,13 +990,13 @@ function ChatInput({
                 <Popover open={effortOpen} onOpenChange={setEffortOpen}>
                   <PopoverTrigger asChild>
                     <button type="button" className={MENU_TRIGGER}>
-                      {effortLabel(selectedVariant)} effort
+                      {effortLabel(selectedVariant)} {t("effort")}
                       <MenuChevron />
                     </button>
                   </PopoverTrigger>
                   <MenuContent side="top" align="start" className="w-56">
                     <MenuLabel>
-                      How long the model thinks before it answers. More is slower.
+                      {t("How long the model thinks before it answers. More is slower.")}
                     </MenuLabel>
                     {[null, ...availableVariants].map((variant) => (
                       <MenuItem

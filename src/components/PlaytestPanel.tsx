@@ -8,6 +8,7 @@ import {
   detailedAnalyticsProperties,
   errorAnalyticsProperties,
 } from "@/lib/analytics";
+import { t } from "@/lib/i18n";
 import { notify } from "@/lib/notifications";
 import {
   formatPlaytestPrompt,
@@ -50,7 +51,7 @@ function ListEditor({
           <div className="flex gap-2" key={`${label}-${index}`}>
             <span className="mt-2 text-xs text-muted-foreground">{index + 1}.</span>
             <textarea
-              aria-label={`${label} ${index + 1}`}
+              aria-label={t("{label} {number}", { label, number: index + 1 })}
               value={item}
               onChange={(event) =>
                 onChange(items.map((current, i) => (i === index ? event.target.value : current)))
@@ -62,7 +63,7 @@ function ListEditor({
                 type="button"
                 onClick={() => onChange(items.filter((_, i) => i !== index))}
                 className="h-8 px-1 text-muted-foreground hover:text-foreground"
-                aria-label={`Remove ${label} ${index + 1}`}
+                aria-label={t("Remove {label} {number}", { label, number: index + 1 })}
               >
                 ×
               </button>
@@ -74,7 +75,7 @@ function ListEditor({
           onClick={() => onChange([...items, ""])}
           className="text-xs font-medium text-muted-foreground hover:text-foreground"
         >
-          + Add item
+          {t("+ Add item")}
         </button>
       </div>
     </fieldset>
@@ -125,7 +126,7 @@ export default function PlaytestPanel({ onClose }: { onClose: () => void }) {
       );
     } catch (error) {
       if (error instanceof NoPlaytestContextError) {
-        notify.error("Couldn't create a playtest plan", { description: error.message });
+        notify.error(t("Couldn't create a playtest plan"), { description: error.message });
         return;
       }
       posthog.capture(
@@ -147,8 +148,8 @@ export default function PlaytestPanel({ onClose }: { onClose: () => void }) {
           }),
         }),
       );
-      notify.error("Couldn't create a playtest plan", {
-        description: error instanceof Error ? error.message : "Try again.",
+      notify.error(t("Couldn't create a playtest plan"), {
+        description: error instanceof Error ? error.message : t("Try again."),
       });
     }
   }
@@ -161,11 +162,11 @@ export default function PlaytestPanel({ onClose }: { onClose: () => void }) {
         (items) => items.length > 0 && items.every((item) => item.trim()),
       );
     if (!complete) {
-      notify.error("Complete every playtest field before running it.");
+      notify.error(t("Complete every playtest field before running it."));
       return;
     }
     if (studioTarget && !studioTarget.selected) {
-      notify.error(studioTarget.sendBlock ?? "Choose a Studio first.");
+      notify.error(studioTarget.sendBlock ?? t("Choose a Studio first."));
       return;
     }
     posthog.capture(
@@ -189,20 +190,20 @@ export default function PlaytestPanel({ onClose }: { onClose: () => void }) {
       },
       {
         onSuccess: onClose,
-        onError: (error) => notify.error("Playtest not started", { description: error.message }),
+        onError: (error) => notify.error(t("Playtest not started"), { description: error.message }),
       },
     );
   }
 
   return (
-    <aside className="flex w-72 shrink-0 flex-col bg-sidebar" aria-label="Playtest planner">
+    <aside className="flex w-72 shrink-0 flex-col bg-sidebar" aria-label={t("Playtest planner")}>
       <header className="flex h-11 shrink-0 items-center justify-between px-3">
-        <h2 className="text-sm font-medium text-muted-foreground">Playtest</h2>
+        <h2 className="text-sm font-medium text-muted-foreground">{t("Playtest")}</h2>
         <button
           type="button"
           onClick={onClose}
           className="flex h-6 w-6 items-center justify-center rounded text-sm text-muted-foreground hover:bg-accent hover:text-foreground"
-          aria-label="Close playtest"
+          aria-label={t("Close playtest")}
         >
           ×
         </button>
@@ -210,9 +211,11 @@ export default function PlaytestPanel({ onClose }: { onClose: () => void }) {
       <div className="flex-1 overflow-y-auto p-5">
         {!plan ? (
           <div className="flex h-full flex-col items-center justify-center text-center">
-            <h3 className="text-sm font-medium">Plan a focused test run</h3>
+            <h3 className="text-sm font-medium">{t("Plan a focused test run")}</h3>
             <p className="mt-2 max-w-xs text-xs leading-5 text-muted-foreground">
-              The planner reads this chat, but cannot use Studio tools or change your project.
+              {t(
+                "The planner reads this chat, but cannot use Studio tools or change your project.",
+              )}
             </p>
             <div className="mt-5 flex w-full max-w-48 flex-col gap-2">
               <button
@@ -222,7 +225,7 @@ export default function PlaytestPanel({ onClose }: { onClose: () => void }) {
                 aria-describedby={hasContext === false ? "playtest-no-context" : undefined}
                 className="rounded-lg bg-foreground px-4 py-2 text-xs font-medium text-background transition-opacity hover:opacity-85 disabled:opacity-50"
               >
-                {generate.isPending ? "Creating plan…" : "Generate from chat"}
+                {generate.isPending ? t("Creating plan…") : t("Generate from chat")}
               </button>
               <button
                 type="button"
@@ -230,7 +233,7 @@ export default function PlaytestPanel({ onClose }: { onClose: () => void }) {
                 disabled={generate.isPending}
                 className="rounded-md bg-secondary px-4 py-2 text-xs font-medium text-foreground transition-colors hover:bg-accent disabled:opacity-50"
               >
-                Write my own
+                {t("Write my own")}
               </button>
             </div>
             {hasContext === false ? (
@@ -238,33 +241,35 @@ export default function PlaytestPanel({ onClose }: { onClose: () => void }) {
                 id="playtest-no-context"
                 className="mt-3 max-w-48 text-xs leading-4 text-muted-foreground"
               >
-                Plans are built from this chat. Send a message first, or write your own.
+                {t("Plans are built from this chat. Send a message first, or write your own.")}
               </p>
             ) : null}
           </div>
         ) : (
           <div className="space-y-5">
             <label className="block">
-              <span className="mb-1.5 block text-xs font-medium text-muted-foreground">Goal</span>
+              <span className="mb-1.5 block text-xs font-medium text-muted-foreground">
+                {t("Goal")}
+              </span>
               <textarea
-                aria-label="Goal"
+                aria-label={t("Goal")}
                 value={plan.goal}
                 onChange={(e) => setPlan({ ...plan, goal: e.target.value })}
                 className="min-h-20 w-full resize-y rounded-md border bg-transparent px-3 py-2 text-xs outline-none focus:border-ring"
               />
             </label>
             <ListEditor
-              label="Steps"
+              label={t("Steps")}
               items={plan.steps}
               onChange={(steps) => setPlan({ ...plan, steps })}
             />
             <ListEditor
-              label="Watch for"
+              label={t("Watch for")}
               items={plan.watchFor}
               onChange={(watchFor) => setPlan({ ...plan, watchFor })}
             />
             <ListEditor
-              label="Success criteria"
+              label={t("Success criteria")}
               items={plan.successCriteria}
               onChange={(successCriteria) => setPlan({ ...plan, successCriteria })}
             />
@@ -278,7 +283,7 @@ export default function PlaytestPanel({ onClose }: { onClose: () => void }) {
               id="playtest-regenerate-no-context"
               className="mb-3 text-xs leading-4 text-muted-foreground"
             >
-              Regenerate builds a plan from this chat. Send a message first.
+              {t("Regenerate builds a plan from this chat. Send a message first.")}
             </p>
           ) : null}
           <div className="flex items-center justify-between gap-3">
@@ -289,7 +294,7 @@ export default function PlaytestPanel({ onClose }: { onClose: () => void }) {
               aria-describedby={hasContext === false ? "playtest-regenerate-no-context" : undefined}
               className="text-xs font-medium text-muted-foreground hover:text-foreground disabled:opacity-50"
             >
-              Regenerate
+              {t("Regenerate")}
             </button>
             <button
               type="button"
@@ -297,7 +302,7 @@ export default function PlaytestPanel({ onClose }: { onClose: () => void }) {
               disabled={sendMessage.isPending || generate.isPending}
               className="rounded-lg bg-foreground px-4 py-2 text-xs font-medium text-background transition-opacity hover:opacity-85 disabled:opacity-50"
             >
-              {sendMessage.isPending ? "Starting…" : "Run playtest"}
+              {sendMessage.isPending ? t("Starting…") : t("Run playtest")}
             </button>
           </div>
         </footer>

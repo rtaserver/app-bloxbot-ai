@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { desktop } from "@/lib/desktop";
 import { scrubErrorMessage } from "@/lib/errorReporting";
+import { t } from "@/lib/i18n";
 import type { UpdateInfo } from "@/types/desktop";
 
 // Windows limits how long a link can be, and encoding can triple this.
@@ -60,7 +61,7 @@ type UpdateCheckStatus =
  * button and a link to the BloxBot website for support.
  */
 function LoadingScreen({
-  message = "Starting up...",
+  message = t("Starting up..."),
   detail,
   detailPath,
   helpLink,
@@ -242,10 +243,10 @@ function LoadingScreen({
                 className="underline transition-colors hover:text-foreground"
               >
                 {folderCopied === "copied"
-                  ? "Copied"
+                  ? t("Copied")
                   : folderCopied === "error"
-                    ? "Couldn't copy"
-                    : "Copy folder"}
+                    ? t("Couldn't copy")
+                    : t("Copy folder")}
               </button>
             )}
             {helpLink && (
@@ -264,21 +265,21 @@ function LoadingScreen({
         {/* Always in the page, so a screen reader announces it when the words arrive. */}
         <output className="sr-only">
           {copyStatus === "copied" || folderCopied === "copied"
-            ? "Copied"
+            ? t("Copied")
             : copyStatus === "error" || folderCopied === "error"
-              ? "Couldn't copy"
+              ? t("Couldn't copy")
               : updateStatus === "available" && updateVersion
-                ? `Update available: v${updateVersion}`
+                ? t("Update available: v{version}", { version: updateVersion })
                 : updateStatus === "up-to-date"
-                  ? "Up to date"
+                  ? t("Up to date")
                   : updateStatus === "downloading"
-                    ? "Installing the update"
+                    ? t("Installing the update")
                     : updateStatus === "install-error"
-                      ? "Couldn't install the update"
+                      ? t("Couldn't install the update")
                       : updateStatus === "error"
-                        ? "Couldn't check for updates"
+                        ? t("Couldn't check for updates")
                         : downloadedBucket
-                          ? `Downloaded ${downloadedBucket}%`
+                          ? t("Downloaded {percent}%", { percent: downloadedBucket })
                           : null}
         </output>
 
@@ -295,8 +296,8 @@ function LoadingScreen({
                 className="inline-flex h-9 items-center rounded-lg bg-foreground px-5 text-sm font-medium text-background transition-opacity hover:opacity-90 aria-busy:opacity-60"
               >
                 {updateStatus === "downloading"
-                  ? "Installing..."
-                  : `Install v${updateVersion} & restart`}
+                  ? t("Installing...")
+                  : t("Install v{version} & restart", { version: updateVersion })}
               </button>
             )}
 
@@ -328,7 +329,7 @@ function LoadingScreen({
                     >
                       <path d="M12 2a10 10 0 0 1 10 10" strokeLinecap="round" />
                     </svg>
-                    Restarting...
+                    {t("Restarting...")}
                   </>
                 ) : (
                   <>
@@ -347,7 +348,7 @@ function LoadingScreen({
                       <path d="M3 22v-6h6" />
                       <path d="M21 12a9 9 0 0 1-15 6.7L3 16" />
                     </svg>
-                    Try again
+                    {t("Try again")}
                   </>
                 )}
               </button>
@@ -361,7 +362,7 @@ function LoadingScreen({
                   onClick={handleCheckForUpdates}
                   className="underline transition-colors hover:text-foreground"
                 >
-                  Check for updates
+                  {t("Check for updates")}
                 </button>
               )}
 
@@ -376,12 +377,12 @@ function LoadingScreen({
                   >
                     <path d="M12 2a10 10 0 0 1 10 10" strokeLinecap="round" />
                   </svg>
-                  Checking...
+                  {t("Checking...")}
                 </span>
               )}
 
               {updateStatus === "up-to-date" && (
-                <span className="text-emerald-700 dark:text-emerald-400">Up to date</span>
+                <span className="text-emerald-700 dark:text-emerald-400">{t("Up to date")}</span>
               )}
 
               {updateStatus === "install-error" && (
@@ -390,7 +391,7 @@ function LoadingScreen({
                   onClick={handleInstall}
                   className="underline transition-colors hover:text-foreground"
                 >
-                  Retry the update
+                  {t("Retry the update")}
                 </button>
               )}
 
@@ -400,7 +401,7 @@ function LoadingScreen({
                   onClick={handleCheckForUpdates}
                   className="underline transition-colors hover:text-foreground"
                 >
-                  Retry update check
+                  {t("Retry update check")}
                 </button>
               )}
 
@@ -410,19 +411,20 @@ function LoadingScreen({
                 rel="noreferrer"
                 className="underline transition-colors hover:text-foreground"
               >
-                Email support@bloxbot.ai
+                {t("Email support@bloxbot.ai")}
               </a>
             </div>
 
             {technicalDetail && (
               <details className="mt-1 w-full max-w-sm rounded-lg border bg-card text-left text-xs text-muted-foreground">
                 <summary className="cursor-pointer select-none px-3 py-2.5 font-medium text-foreground/75 transition-colors hover:text-foreground">
-                  Technical details
+                  {t("Technical details")}
                 </summary>
                 <div className="border-t px-3 py-3">
                   <p className="leading-relaxed">
-                    The email link fills these in. They may include local file paths, so check
-                    before sending.
+                    {t(
+                      "The email link fills these in. They may include local file paths, so check before sending.",
+                    )}
                   </p>
                   <pre className="mt-2 max-h-32 overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted p-2 font-mono text-xs leading-relaxed text-foreground/70">
                     {technicalDetail}
@@ -433,10 +435,10 @@ function LoadingScreen({
                     className="mt-2 font-medium text-foreground/70 underline transition-colors hover:text-foreground"
                   >
                     {copyStatus === "copied"
-                      ? "Copied"
+                      ? t("Copied")
                       : copyStatus === "error"
-                        ? "Couldn't copy"
-                        : "Copy details"}
+                        ? t("Couldn't copy")
+                        : t("Copy details")}
                   </button>
                 </div>
               </details>
@@ -457,7 +459,7 @@ function LoadingScreen({
                 disabled={busyRestarting}
                 className="mt-3 text-xs text-muted-foreground underline transition-colors hover:text-foreground disabled:no-underline"
               >
-                {busyRestarting ? "Restarting..." : "Try again"}
+                {busyRestarting ? t("Restarting...") : t("Try again")}
               </button>
             )}
           </>
@@ -485,7 +487,7 @@ function StartupProgressGraphic({ startup }: { startup: StartupProgress }) {
       <div
         className="grid grid-cols-3 gap-1.5"
         role="progressbar"
-        aria-label={`${startup.label}, step ${startup.step} of 3`}
+        aria-label={t("{label}, step {step} of 3", { label: startup.label, step: startup.step })}
         aria-valuemin={currentProgress === undefined ? undefined : 0}
         aria-valuemax={currentProgress === undefined ? undefined : 100}
         aria-valuenow={
@@ -517,7 +519,9 @@ function StartupProgressGraphic({ startup }: { startup: StartupProgress }) {
       </div>
       <div className="mt-2.5 flex items-center justify-between gap-4 text-xs text-muted-foreground">
         <span className="flex min-w-0 items-center gap-2">
-          <span className="shrink-0">Step {startup.step} of 3</span>
+          <span className="shrink-0">
+            {t("Step")} {startup.step} {t("of 3")}
+          </span>
           <span className="truncate">{startup.label}</span>
         </span>
         {startup.meta && (

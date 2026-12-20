@@ -1,5 +1,6 @@
 import { type PointerEvent, useRef } from "react";
 import { type HsvColor, hsvToHex } from "@/lib/explorer";
+import { t } from "@/lib/i18n";
 
 const WHEEL_SIZE = 160;
 
@@ -60,7 +61,7 @@ export function ColorWheel({
       </div>
       <input
         type="range"
-        aria-label="Brightness"
+        aria-label={t("Brightness")}
         min={0}
         max={100}
         value={Math.round(color.value * 100)}

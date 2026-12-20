@@ -6,13 +6,14 @@ import { UploadChecklist } from "@/components/UploadChecklist";
 import { SLOWED_DOWN, useUploadAccess } from "@/hooks/useUploadAccess";
 import { analyticsProperties } from "@/lib/analytics";
 import { desktop } from "@/lib/desktop";
+import { type MessageKey, t } from "@/lib/i18n";
 import { notify } from "@/lib/notifications";
 import { qk } from "@/lib/queryKeys";
 import { useOpenCodeClient } from "@/providers/OpenCodeClientProvider";
 import { useStudioTargetOptional } from "@/providers/StudioTargetProvider";
 import type { BlenderFailureReason, BlenderSetupProgress } from "@/types/desktop";
 
-const FAILURES: Record<BlenderFailureReason, string> = {
+const FAILURES: Record<BlenderFailureReason, MessageKey> = {
   disk_full: "Your drive is nearly full. Free up about 2 GB, then try again.",
   network:
     "The download stopped. Check your connection, then try again. It picks up where it left off.",
@@ -30,10 +31,12 @@ function failureReason(error: Error): BlenderFailureReason {
 }
 
 function progressLabel(progress: BlenderSetupProgress | null): string {
-  if (progress?.step === "unpacking") return "Unpacking Blender";
-  if (progress?.step === "connecting") return "Connecting Blender to BloxBot";
-  if (!progress) return "Starting";
-  return `Downloading ${Math.round((progress.downloadedBytes / progress.totalBytes) * 100)}%`;
+  if (progress?.step === "unpacking") return t("Unpacking Blender");
+  if (progress?.step === "connecting") return t("Connecting Blender to BloxBot");
+  if (!progress) return t("Starting");
+  return t("Downloading {percent}%", {
+    percent: Math.round((progress.downloadedBytes / progress.totalBytes) * 100),
+  });
 }
 
 const primary =
@@ -98,7 +101,7 @@ function BlenderRow() {
   const { client } = useOpenCodeClient();
   const queryClient = useQueryClient();
   const [progress, setProgress] = useState<BlenderSetupProgress | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<BlenderFailureReason | null>(null);
   const stoppedRef = useRef(false);
   const { data: state } = useQuery({
     queryKey: qk.blenderTools,
@@ -130,15 +133,15 @@ function BlenderRow() {
     onSuccess: (reloaded) => {
       posthog.capture("blender_setup_finished", analyticsProperties("three_d_tools"));
       notify.success(
-        "Blender is ready",
-        reloaded ? undefined : { description: "Restart BloxBot so the AI can use it." },
+        t("Blender is ready"),
+        reloaded ? undefined : { description: t("Restart BloxBot so the AI can use it.") },
       );
     },
     onError: (error) => {
       // Stopping isn't a failure, and what downloaded so far is still there for next time.
       if (stoppedRef.current) return;
       const reason = failureReason(error);
-      setFailure(FAILURES[reason]);
+      setFailure(reason);
       posthog.capture(
         "blender_setup_failed",
         analyticsProperties("three_d_tools", { outcome: "error", reason }),
@@ -162,14 +165,16 @@ function BlenderRow() {
     },
     onSuccess: () => posthog.capture("blender_removed", analyticsProperties("three_d_tools")),
     onError: () =>
-      notify.error("Couldn't remove Blender", { description: "Close Blender, then try again." }),
+      notify.error(t("Couldn't remove Blender"), {
+        description: t("Close Blender, then try again."),
+      }),
     onSettled: refresh,
   });
   const open = useMutation<void, Error>({
     mutationFn: () => desktop.openBlender(),
     onSuccess: () => posthog.capture("blender_opened", analyticsProperties("three_d_tools")),
     onError: () =>
-      notify.error("Couldn't open Blender", { description: "Set it up again from here." }),
+      notify.error(t("Couldn't open Blender"), { description: t("Set it up again from here.") }),
   });
 
   const installing = setup.isPending || state?.state === "installing";
@@ -182,7 +187,7 @@ function BlenderRow() {
   if (state?.state === "unsupported") {
     return (
       <ToolRow icon={Box} name="Blender">
-        <p>Not available on this computer.</p>
+        <p>{t("Not available on this computer.")}</p>
       </ToolRow>
     );
   }
@@ -194,9 +199,9 @@ function BlenderRow() {
       name="Blender"
       state={
         installing ? null : ready ? (
-          <StatePill on={state.running}>{state.running ? "Open" : "Ready"}</StatePill>
+          <StatePill on={state.running}>{state.running ? t("Open") : t("Ready")}</StatePill>
         ) : (
-          <StatePill>Free</StatePill>
+          <StatePill>{t("Free")}</StatePill>
         )
       }
       actions={
@@ -204,7 +209,7 @@ function BlenderRow() {
           state.running ? null : (
             <>
               <button type="button" className={primary} onClick={() => open.mutate()}>
-                Open Blender
+                {t("Open Blender")}
               </button>
               <button
                 type="button"
@@ -214,13 +219,13 @@ function BlenderRow() {
                   if (!remove.isPending) remove.mutate();
                 }}
               >
-                Remove
+                {t("Remove")}
               </button>
             </>
           )
         ) : state ? (
           <button type="button" className={primary} onClick={() => setup.mutate()}>
-            {failure ? "Try again" : "Set up Blender"}
+            {failure ? t("Try again") : t("Set up Blender")}
           </button>
         ) : null
       }
@@ -228,18 +233,20 @@ function BlenderRow() {
       {ready ? (
         <p>
           {state.running
-            ? "The AI can use it now. Close Blender to remove it."
-            : "Open it when you want the AI to make a model."}
+            ? t("The AI can use it now. Close Blender to remove it.")
+            : t("Open it when you want the AI to make a model.")}
         </p>
       ) : (
         <>
-          <p>Free, open-source 3D software. About 400 MB to download, 1.1 GB once installed.</p>
-          <p>It runs code the AI writes on your computer, so save your work first.</p>
+          <p>
+            {t("Free, open-source 3D software. About 400 MB to download, 1.1 GB once installed.")}
+          </p>
+          <p>{t("It runs code the AI writes on your computer, so save your work first.")}</p>
         </>
       )}
       {failure && !installing ? (
         <p role="alert" className="text-red-600 dark:text-red-400">
-          {failure}
+          {t(FAILURES[failure])}
         </p>
       ) : null}
       {installing ? (
@@ -254,12 +261,12 @@ function BlenderRow() {
               }}
               className="transition-colors hover:text-foreground"
             >
-              Stop
+              {t("Stop")}
             </button>
           </div>
           <div
             role="progressbar"
-            aria-label="Setting up Blender"
+            aria-label={t("Setting up Blender")}
             aria-valuenow={fraction === undefined ? undefined : Math.round(fraction * 100)}
             aria-valuemin={0}
             aria-valuemax={100}
@@ -284,8 +291,12 @@ function UploadsRow() {
   if (!access) {
     if (!isError) return null;
     return (
-      <ToolRow icon={Upload} name="Upload to Roblox" state={<StatePill on={false}>Off</StatePill>}>
-        <output className="block">{SLOWED_DOWN}</output>
+      <ToolRow
+        icon={Upload}
+        name={t("Upload to Roblox")}
+        state={<StatePill on={false}>{t("Off")}</StatePill>}
+      >
+        <output className="block">{t(SLOWED_DOWN)}</output>
       </ToolRow>
     );
   }
@@ -293,17 +304,21 @@ function UploadsRow() {
   return (
     <ToolRow
       icon={Upload}
-      name="Upload to Roblox"
-      state={<StatePill on={ready}>{ready ? "On" : "Off"}</StatePill>}
+      name={t("Upload to Roblox")}
+      state={<StatePill on={ready}>{ready ? t("On") : t("Off")}</StatePill>}
     >
       <p>
         {ready
-          ? "Upload appears on each model a reply links to. You choose what's allowed in Studio's MCP Permissions."
-          : "Add models to your place with one click, after you check each one. Studio handles the sign-in, so there's no key to make."}
+          ? t(
+              "Upload appears on each model a reply links to. You choose what's allowed in Studio's MCP Permissions.",
+            )
+          : t(
+              "Add models to your place with one click, after you check each one. Studio handles the sign-in, so there's no key to make.",
+            )}
       </p>
       {access.state === "refused" ? (
         <p className="pt-1">
-          Roblox isn't accepting Studio's sign-in for uploads right now. Try again later.
+          {t("Roblox isn't accepting Studio's sign-in for uploads right now. Try again later.")}
         </p>
       ) : ready ? null : (
         <div className="pt-2">
@@ -317,17 +332,18 @@ function UploadsRow() {
 export function ThreeDToolsTab() {
   return (
     <div className="mx-auto w-full max-w-md px-4 py-6 @xl:px-6 @xl:py-8">
-      <h4 className="text-lg font-medium text-foreground">3D tools</h4>
+      <h4 className="text-lg font-medium text-foreground">{t("3D tools")}</h4>
       <p className="mt-1 text-xs text-muted-foreground">
-        Optional. BloxBot earns nothing from these.
+        {t("Optional. BloxBot earns nothing from these.")}
       </p>
       <div className="mt-6 divide-y rounded-lg border bg-card">
         <BlenderRow />
         <UploadsRow />
       </div>
       <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-        Uploads are permanent and go on the account that owns the game. Roblox moderates each one
-        and bans accounts for what breaks its rules, so check a model before it goes up.
+        {t(
+          "Uploads are permanent and go on the account that owns the game. Roblox moderates each one and bans accounts for what breaks its rules, so check a model before it goes up.",
+        )}
       </p>
     </div>
   );

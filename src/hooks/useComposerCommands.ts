@@ -5,6 +5,7 @@ import { useCreateSession } from "@/hooks/mutations/useCreateSession";
 import { useCommands } from "@/hooks/useCommands";
 import { fetchMessages } from "@/hooks/useMessages";
 import { analyticsProperties } from "@/lib/analytics";
+import { t } from "@/lib/i18n";
 import { notify } from "@/lib/notifications";
 import type { Session } from "@/lib/opencode/types";
 import { CLIENT_COMMANDS, mergeCommands, parseSlashCommand } from "@/lib/promptSuggestions";
@@ -90,7 +91,7 @@ export function useComposerCommands(actions: {
       case "reload":
         await client.location.reload(options);
         await queryClient.invalidateQueries({ queryKey: qk.commands });
-        notify.success("Config reloaded");
+        notify.success(t("Config reloaded"));
         return;
       case "undo": {
         const prompts = await userMessages();
@@ -100,28 +101,29 @@ export function useComposerCommands(actions: {
           : prompts.length;
         const target = boundary > 0 ? prompts[boundary - 1] : undefined;
         if (!target) {
-          notify.message("Nothing to undo");
+          notify.message(t("Nothing to undo"));
           return;
         }
         await client.session.undo({ sessionID, messageID: target.info.id }, options);
         const text = target.parts.flatMap((part) => (part.type === "text" ? [part.text] : []));
         actions.restoreDraft(text.join("\n"), sessionID);
-        notify.message("Message undone", {
-          description:
+        notify.message(t("Message undone"), {
+          description: t(
             "This only rewinds the chat. Changes already made to files or in Studio stay.",
+          ),
         });
         return;
       }
       case "redo":
         if (!revertedMessage()) {
-          notify.message("Nothing to redo");
+          notify.message(t("Nothing to redo"));
           return;
         }
         await client.session.redo({ sessionID }, options);
         return;
       case "compact":
         if ((await userMessages()).length === 0) {
-          notify.message("Nothing to compact yet");
+          notify.message(t("Nothing to compact yet"));
           return;
         }
         await client.session.compact({ sessionID }, options);
@@ -142,7 +144,7 @@ export function useComposerCommands(actions: {
         const { data } = await client.session.exportData({ sessionID }, options);
         const filename = `${(data?.info.title || sessionID).toLowerCase().replace(/[^a-z0-9_-]+/g, "-")}.json`;
         saveJson(filename, data);
-        notify.success("Chat exported", { description: filename });
+        notify.success(t("Chat exported"), { description: filename });
         return;
       }
     }

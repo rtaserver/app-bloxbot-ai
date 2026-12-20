@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/menu";
 import { Popover, PopoverTrigger } from "@/components/ui/popover";
 import { analyticsProperties } from "@/lib/analytics";
+import { t } from "@/lib/i18n";
 import {
   placeName,
   STUDIO_NOT_INSTALLED,
@@ -26,8 +27,8 @@ const STUCK_WINDOW_MS = 30_000;
 const MIN_REFRESH_MS = 600;
 
 function foundLabel(count: number): string {
-  if (count === 0) return "No Studio found";
-  return `${count} ${count === 1 ? "Studio" : "Studios"} found`;
+  if (count === 0) return t("No Studio found");
+  return count === 1 ? t("{count} Studio found", { count }) : t("{count} Studios found", { count });
 }
 
 function Spinner() {
@@ -102,20 +103,24 @@ export default function StudioTargetPicker({
 
   const buttonLabel =
     status === "loading"
-      ? "Finding Studios…"
+      ? t("Finding Studios…")
       : (selected?.label ??
         (withoutStudio
-          ? "Not using Studio"
+          ? t("Not using Studio")
           : status === "empty" || status === "error"
-            ? "No Studio"
-            : "Choose Studio"));
+            ? t("No Studio")
+            : t("Choose Studio")));
 
   // Two unpublished places with one name are otherwise the same row twice.
   const twinNumber = (target: (typeof targets)[number]) => {
     const twins = targets.filter((other) => other.label === target.label);
     return twins.length < 2
       ? target.detail
-      : `${target.detail ?? "Window"} ${twins.indexOf(target) + 1} of ${twins.length}`;
+      : t("{name} {index} of {count}", {
+          name: target.detail ?? t("Window"),
+          index: twins.indexOf(target) + 1,
+          count: twins.length,
+        });
   };
 
   const refresh = async () => {
@@ -161,7 +166,7 @@ export default function StudioTargetPicker({
         stuck ? "bg-foreground text-background hover:opacity-90" : "border hover:bg-accent"
       }`}
     >
-      Show me how
+      {t("Show me how")}
     </button>
   );
 
@@ -170,7 +175,7 @@ export default function StudioTargetPicker({
       {/* Always in the page, so a screen reader announces it when the words arrive. */}
       <output className="block">
         {stuck ? (
-          <p className="pb-1.5 text-xs font-medium">Still no Studio. Follow these steps.</p>
+          <p className="pb-1.5 text-xs font-medium">{t("Still no Studio. Follow these steps.")}</p>
         ) : null}
       </output>
       <ol className="list-decimal space-y-1 pl-4 text-xs leading-relaxed text-muted-foreground">
@@ -180,7 +185,7 @@ export default function StudioTargetPicker({
       </ol>
       {withoutStudio ? null : (
         <p className="pt-1.5 text-xs leading-relaxed text-muted-foreground">
-          BloxBot connects on its own once Studio is ready.
+          {t("BloxBot connects on its own once Studio is ready.")}
         </p>
       )}
       {showMeHow}
@@ -211,7 +216,7 @@ export default function StudioTargetPicker({
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={`Roblox Studio: ${placeName(buttonLabel)}`}
+          aria-label={t("Roblox Studio: {name}", { name: placeName(buttonLabel) })}
           className={MENU_TRIGGER}
         >
           <Monitor aria-hidden="true" size={14} className="shrink-0" />
@@ -222,7 +227,7 @@ export default function StudioTargetPicker({
         </button>
       </PopoverTrigger>
       <MenuContent
-        aria-label="Choose Roblox Studio"
+        aria-label={t("Choose Roblox Studio")}
         align="end"
         className="w-64"
         onKeyDown={(event) =>
@@ -243,11 +248,11 @@ export default function StudioTargetPicker({
             className="mr-1 inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground aria-disabled:cursor-default aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:hover:text-muted-foreground"
           >
             {refreshing ? <Spinner /> : null}
-            Refresh
+            {t("Refresh")}
           </button>
         </div>
         {status === "loading" ? (
-          <output className="block space-y-1" aria-label="Loading Studio targets">
+          <output className="block space-y-1" aria-label={t("Loading Studio targets")}>
             {[0, 1].map((item) => (
               <div key={item} className="h-8 animate-pulse rounded-md bg-muted" />
             ))}
@@ -255,7 +260,7 @@ export default function StudioTargetPicker({
         ) : status === "empty" && missing ? (
           <div className="px-2 pb-2">
             <p className="text-xs leading-relaxed">
-              {placeName(missing.label)} isn't open. Reopen it in Studio.
+              {placeName(missing.label)} {t("isn't open. Reopen it in Studio.")}
             </p>
             {showMeHow}
           </div>
@@ -263,7 +268,7 @@ export default function StudioTargetPicker({
           <>
             {withoutStudio ? (
               <p className="px-2 pb-1.5 text-xs leading-relaxed">
-                This chat isn't using Studio. To use it, follow these steps.
+                {t("This chat isn't using Studio. To use it, follow these steps.")}
               </p>
             ) : null}
             {connectSteps}
@@ -271,23 +276,23 @@ export default function StudioTargetPicker({
         ) : status === "error" ? (
           <>
             <div className="px-2 pb-1.5">
-              <p className="text-sm">Couldn’t find Studios</p>
+              <p className="text-sm">{t("Couldn’t find Studios")}</p>
               <p
                 className="mt-0.5 line-clamp-3 break-words text-xs leading-relaxed text-muted-foreground"
                 title={error ?? undefined}
               >
-                {error ?? "The Studio integration could not be initialized."}
+                {error ?? t("The Studio integration could not be initialized.")}
               </p>
               {/* Only when Studio is missing. Telling someone to install it after a hiccup sends them
                   the wrong way. */}
-              {!error || error === STUDIO_NOT_INSTALLED ? (
+              {!error || error === t(STUDIO_NOT_INSTALLED) ? (
                 <a
                   href="https://create.roblox.com/docs/studio/setup"
                   target="_blank"
                   rel="noreferrer"
                   className="mt-0.5 inline-block text-xs underline underline-offset-2 hover:opacity-80"
                 >
-                  Get Roblox Studio
+                  {t("Get Roblox Studio")}
                 </a>
               ) : null}
             </div>
@@ -297,7 +302,7 @@ export default function StudioTargetPicker({
           <div className="max-h-72 overflow-y-auto">
             {withoutStudio ? (
               <p className="px-2 pb-1.5 text-xs leading-relaxed text-muted-foreground">
-                This chat isn't using Studio. Choose one to start.
+                {t("This chat isn't using Studio. Choose one to start.")}
               </p>
             ) : null}
             {missing ? (
@@ -350,7 +355,7 @@ export default function StudioTargetPicker({
             }}
             className="mx-2 mb-1 mt-1 block text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
           >
-            Work without Studio
+            {t("Work without Studio")}
           </button>
         )}
       </MenuContent>

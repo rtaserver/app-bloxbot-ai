@@ -2,6 +2,7 @@ import posthog from "posthog-js/dist/module.full.no-external.js";
 import { useEffect, useRef, useState } from "react";
 
 import { analyticsProperties } from "@/lib/analytics";
+import { t } from "@/lib/i18n";
 import { placeName, useStudioTargetOptional } from "@/providers/StudioTargetProvider";
 
 const LINK = "shrink-0 text-foreground underline underline-offset-2 hover:opacity-80";
@@ -50,10 +51,10 @@ export default function StudioNotice({
       setReturned(null);
     } else if (selected && wasMissing.current) {
       wasMissing.current = false;
-      setReturned(`${placeName(selected.label)} is connected.`);
+      setReturned(t("{name} is connected.", { name: placeName(selected.label) }));
       // The notice went away with whatever had focus in it.
       if (document.activeElement === document.body) {
-        document.querySelector<HTMLElement>('[aria-label="Message"]')?.focus();
+        document.querySelector<HTMLElement>(`[aria-label="${t("Message")}"]`)?.focus();
       }
     }
   }, [missing, selected]);
@@ -65,22 +66,22 @@ export default function StudioNotice({
   const message = hidden
     ? null
     : unreachable
-      ? "Couldn't reach Studio."
+      ? t("Couldn't reach Studio.")
       : place && twins > 1
-        ? `${twins} places named ${place} are open.`
+        ? t("{count} places named {place} are open.", { count: twins, place })
         : place && nameMatch
-          ? `Is the open ${place} this chat's place?`
+          ? t("Is the open {place} this chat's place?", { place })
           : place
             ? canChoose
-              ? `${place} isn't open. Reopen it or choose another.`
-              : `${place} isn't open. Reopen it to use Studio again.`
+              ? t("{place} isn't open. Reopen it or choose another.", { place })
+              : t("{place} isn't open. Reopen it to use Studio again.", { place })
             : unknownPlace
               ? canChoose
-                ? "Choose which Studio this chat worked in."
-                : "This chat worked in a Studio that isn't open."
+                ? t("Choose which Studio this chat worked in.")
+                : t("This chat worked in a Studio that isn't open.")
               : canChoose
-                ? "Several Studios are open."
-                : "No Studio connected.";
+                ? t("Several Studios are open.")
+                : t("No Studio connected.");
 
   // Once each time Show me how appears, so following it always has a showing to count against.
   const offersSteps = message !== null && !canChoose;
@@ -109,7 +110,7 @@ export default function StudioNotice({
     if (!nameMatch) return;
     // This button goes away with the question, so focus moves to what comes next.
     void studioTarget?.select(nameMatch).then((worked) => {
-      if (worked) document.querySelector<HTMLElement>('[aria-label="Message"]')?.focus();
+      if (worked) document.querySelector<HTMLElement>(`[aria-label="${t("Message")}"]`)?.focus();
     });
   };
   const workWithoutStudio = () => {
@@ -118,9 +119,9 @@ export default function StudioNotice({
       analyticsProperties("studio_target", { status, had_place: place !== null }),
     );
     studioTarget?.workWithoutStudio();
-    setReturned("Working without Studio.");
+    setReturned(t("Working without Studio."));
     onWorkedWithoutStudio?.();
-    document.querySelector<HTMLElement>('[aria-label="Message"]')?.focus();
+    document.querySelector<HTMLElement>(`[aria-label="${t("Message")}"]`)?.focus();
   };
 
   return (
@@ -134,20 +135,20 @@ export default function StudioNotice({
           </span>
           {nameMatch && !unreachable ? (
             <button type="button" onClick={useMatch} className={LINK}>
-              Use it
+              {t("Use it")}
             </button>
           ) : null}
           {nameMatch && !unreachable && openCount === 1 ? null : canChoose ? (
             <button type="button" onClick={onOpenPicker} className={LINK}>
-              {nameMatch || (place && twins === 0) ? "Choose another" : "Choose one"}
+              {nameMatch || (place && twins === 0) ? t("Choose another") : t("Choose one")}
             </button>
           ) : (
             <button type="button" onClick={openSetup} className={LINK}>
-              Show me how
+              {t("Show me how")}
             </button>
           )}
           <button type="button" onClick={workWithoutStudio} className={LINK}>
-            Work without Studio
+            {t("Work without Studio")}
           </button>
           {studioTarget?.error && status !== "error" && !unreachable ? (
             <p role="alert" className="w-full text-center text-destructive">

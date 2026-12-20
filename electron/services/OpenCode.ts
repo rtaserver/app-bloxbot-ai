@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { Context, Data, Duration, Effect, Layer, Option, Schedule, type Scope } from "effect";
 import { networkConnections, type Systeminformation } from "systeminformation";
 
+import { t } from "../../src/lib/i18n/messages";
 import type { OpenCodeInfo, OpenCodeStartupProgress } from "../../src/types/desktop";
 import type { blenderMcpServerConfig } from "./BlenderTools";
 import { createOpenCodeConfig, existingProviders, OPENCODE_ISOLATION_ENV } from "../opencodeConfig";
@@ -146,7 +147,9 @@ function exitedDuringStartup(
       Effect.fail(
         new OpenCodeError({
           message: withOutputTail(
-            `OpenCode exited during startup with code ${child.exitCode ?? child.signalCode}`,
+            t("OpenCode exited during startup with code {code}", {
+              code: String(child.exitCode ?? child.signalCode),
+            }),
             output,
           ),
           couldNotRun: true,
@@ -198,13 +201,19 @@ export function describeDatabaseFailure(error: OpenCodeError, dataFolder: string
   const problem = databaseProblem(error.message);
   if (problem === "locked") {
     return new OpenCodeError({
-      message: `OpenCode's database in ${dataFolder} is in use by another program. Close any other copy of BloxBot or OpenCode, or restart your computer, then try again (reason: database_locked)`,
+      message: t(
+        "OpenCode's database in {folder} is in use by another program. Close any other copy of BloxBot or OpenCode, or restart your computer, then try again (reason: database_locked)",
+        { folder: dataFolder },
+      ),
       cause: error,
     });
   }
   if (problem === "disk_io") {
     return new OpenCodeError({
-      message: `OpenCode couldn't read or write its database in ${dataFolder}. Make sure the drive has free space and that antivirus or a sync app isn't holding that folder, then try again (reason: database_io)`,
+      message: t(
+        "OpenCode couldn't read or write its database in {folder}. Make sure the drive has free space and that antivirus or a sync app isn't holding that folder, then try again (reason: database_io)",
+        { folder: dataFolder },
+      ),
       cause: error,
     });
   }
@@ -269,7 +278,9 @@ export function findOpenCodeListeningPort(
   if (ports.size > 1) {
     return Effect.fail(
       new OpenCodeError({
-        message: `OpenCode is listening on multiple loopback ports: ${[...ports].join(", ")}`,
+        message: t("OpenCode is listening on multiple loopback ports: {ports}", {
+          ports: [...ports].join(", "),
+        }),
       }),
     );
   }
@@ -300,7 +311,7 @@ export function waitForSpawn(
       resume(
         Effect.fail(
           new OpenCodeError({
-            message: `Failed to spawn OpenCode: ${reason}`,
+            message: t("Failed to spawn OpenCode: {reason}", { reason }),
             cause,
             couldNotRun: true,
           }),
@@ -473,7 +484,10 @@ export function waitForListeningPort(
   const { pid } = child;
   if (pid === undefined) {
     return Effect.fail(
-      new OpenCodeError({ message: "OpenCode started without a process ID", couldNotRun: true }),
+      new OpenCodeError({
+        message: t("OpenCode started without a process ID"),
+        couldNotRun: true,
+      }),
     );
   }
   return Effect.gen(function* () {
@@ -489,7 +503,10 @@ export function waitForListeningPort(
       new OpenCodeError({
         // Reports keep the first 500 characters, so what we saw goes ahead of OpenCode's output.
         message: withOutputTail(
-          `OpenCode did not open a listening port within ${Math.round(Duration.toSeconds(timeout))} seconds. No port in its output, ${netstat}`,
+          t(
+            "OpenCode did not open a listening port within {seconds} seconds. No port in its output, {netstat}",
+            { seconds: Math.round(Duration.toSeconds(timeout)), netstat },
+          ),
           output,
         ),
       }),
@@ -586,7 +603,14 @@ export function waitForHealth(
       onTimeout: () =>
         new OpenCodeError({
           message: withOutputTail(
-            `OpenCode did not become healthy on port ${port} within ${Math.round(Duration.toSeconds(timeout))} seconds. Last check: ${lastFailure.current}`,
+            t(
+              "OpenCode did not become healthy on port {port} within {seconds} seconds. Last check: {lastCheck}",
+              {
+                port,
+                seconds: Math.round(Duration.toSeconds(timeout)),
+                lastCheck: lastFailure.current,
+              },
+            ),
             output,
           ),
         }),
@@ -634,7 +658,7 @@ function prepareOpenCode(
     yield* Effect.forEach(
       [options.workspace, xdgData, configDirectory, xdgCache, xdgState],
       (directory) =>
-        fileOperation(`Failed to create ${directory}`, () =>
+        fileOperation(t("Failed to create {directory}", { directory }), () =>
           ensureFolder(options.workspace, directory),
         ).pipe(
           Effect.tap((movedAside) =>
@@ -651,14 +675,14 @@ function prepareOpenCode(
     const previous = yield* Effect.promise(() => readFile(configFile, "utf8").catch(() => null));
     const providers = existingProviders(previous);
     const config = createOpenCodeConfig(broker.info, systemPrompt, blender, providers);
-    yield* fileOperation("Failed to write the OpenCode configuration", () =>
+    yield* fileOperation(t("Failed to write the OpenCode configuration"), () =>
       writeFile(configFile, JSON.stringify(config, null, 2)),
     );
 
     const password = yield* Effect.try({
       try: () => randomBytes(32).toString("base64url"),
       catch: (cause) =>
-        new OpenCodeError({ message: "Failed to generate OpenCode credentials", cause }),
+        new OpenCodeError({ message: t("Failed to generate OpenCode credentials"), cause }),
     });
     const authorization = `Basic ${Buffer.from(`${SERVER_USERNAME}:${password}`).toString("base64")}`;
     return {
@@ -701,7 +725,7 @@ function spawnOpenCode(prepared: PreparedOpenCode): Effect.Effect<OpenCodeProces
             windowsHide: true,
           },
         ),
-      catch: (cause) => new OpenCodeError({ message: "Failed to start OpenCode", cause }),
+      catch: (cause) => new OpenCodeError({ message: t("Failed to start OpenCode"), cause }),
     });
 
     return {
@@ -846,7 +870,9 @@ export function makeOpenCodeLayer(options: OpenCodeOptions) {
             return Effect.fail(
               new OpenCodeError({
                 message: withOutputTail(
-                  `OpenCode stopped unexpectedly with code ${resource.child.exitCode}`,
+                  t("OpenCode stopped unexpectedly with code {code}", {
+                    code: String(resource.child.exitCode),
+                  }),
                   resource.output,
                 ),
               }),

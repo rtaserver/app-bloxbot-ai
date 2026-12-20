@@ -4,6 +4,7 @@ import { type ExternalToast, toast } from "sonner";
 import { analyticsProperties } from "@/lib/analytics";
 import { playChime } from "@/lib/chime";
 import { desktop } from "@/lib/desktop";
+import { t } from "@/lib/i18n";
 import type { NotificationKinds } from "@/types/desktop";
 
 /**
@@ -202,19 +203,19 @@ export const notify = {
    * Mac, the first one is also what makes the system ask for permission.
    */
   async test(): Promise<void> {
-    const shown = await showSystem("notification_test", "BloxBot notifications are working", {
-      body: "This is how BloxBot gets your attention.",
+    const shown = await showSystem("notification_test", t("BloxBot notifications are working"), {
+      body: t("This is how BloxBot gets your attention."),
     });
     if (shown) {
-      toast.success("Test notification sent", {
-        description: "Didn't see it? Check Focus or Do Not Disturb.",
+      toast.success(t("Test notification sent"), {
+        description: t("Didn't see it? Check Focus or Do Not Disturb."),
       });
       return;
     }
-    toast.error("Notifications are off for BloxBot", {
-      description: "Turn them on in your computer's settings.",
+    toast.error(t("Notifications are off for BloxBot"), {
+      description: t("Turn them on in your computer's settings."),
       action: canOpenNotificationSettings()
-        ? { label: "Open settings", onClick: openNotificationSettings }
+        ? { label: t("Open settings"), onClick: openNotificationSettings }
         : undefined,
     });
   },

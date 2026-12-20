@@ -68,6 +68,7 @@ import { useProviderList } from "@/hooks/useProviders";
 import { useActiveQuestion } from "@/hooks/useQuestions";
 import { useSessionError } from "@/hooks/useSessionError";
 import { useSessionStatus } from "@/hooks/useSessionStatuses";
+import { t } from "@/lib/i18n";
 import { type ModelChoice, pickFreeModel } from "@/lib/modelChoice";
 import {
   freeLimitEndsAt,
@@ -205,7 +206,10 @@ const ImageLightbox = memo(function ImageLightbox() {
       <img
         key={animKey}
         src={urls[index]}
-        alt={`Attachment ${index + 1} of ${urls.length}`}
+        alt={t("Attachment {index} of {count}", {
+          index: index + 1,
+          count: urls.length,
+        })}
         className={`max-h-[85vh] max-w-[90vw] rounded-lg object-contain shadow-2xl ${slideClass}`}
         onClick={(e) => e.stopPropagation()}
       />
@@ -253,7 +257,7 @@ function StudLoader() {
 
 const STUDS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
-function BloxBotThinking({ label = "Thinking", detail }: { label?: string; detail?: string }) {
+function BloxBotThinking({ label = t("Thinking"), detail }: { label?: string; detail?: string }) {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const startedAt = Date.now();
@@ -268,7 +272,10 @@ function BloxBotThinking({ label = "Thinking", detail }: { label?: string; detai
       <StudLoader />
       <span className="text-shimmer">{label}</span>
       {seconds > 0 && (
-        <span className="text-xs tabular-nums text-muted-foreground/70">{seconds}s</span>
+        <span className="text-xs tabular-nums text-muted-foreground/70">
+          {seconds}
+          {t("s")}
+        </span>
       )}
       {detail && <span className="min-w-0 truncate text-xs text-muted-foreground">{detail}</span>}
     </output>
@@ -386,7 +393,7 @@ function BashToolView({ input, output, status }: ToolViewProps) {
   return (
     <ToolRow
       icon={SquareTerminal}
-      label={status === "completed" ? "Ran" : "Running"}
+      label={t(status === "completed" ? "Ran" : "Running")}
       detail={inputField(input, "description") || command}
       running={status === "running"}
     >
@@ -409,7 +416,7 @@ function EditToolView({ input, status }: ToolViewProps) {
   return (
     <ToolRow
       icon={FilePen}
-      label={status === "completed" ? "Edited" : "Editing"}
+      label={t(status === "completed" ? "Edited" : "Editing")}
       detail={shortPath(filePath)}
       running={status === "running"}
     >
@@ -427,7 +434,7 @@ function PatchToolView({ input, status }: ToolViewProps) {
   return (
     <ToolRow
       icon={FilePen}
-      label={status === "completed" ? "Edited" : "Editing"}
+      label={t(status === "completed" ? "Edited" : "Editing")}
       detail={files.join(", ")}
       running={status === "running"}
     >
@@ -440,7 +447,7 @@ function ReadToolView({ input, status }: ToolViewProps) {
   return (
     <ToolRow
       icon={FileText}
-      label={status === "completed" ? "Read" : "Reading"}
+      label={t(status === "completed" ? "Read" : "Reading")}
       detail={shortPath(inputField(input, "filePath"))}
       running={status === "running"}
     />
@@ -452,7 +459,7 @@ function WriteToolView({ input, status }: ToolViewProps) {
   return (
     <ToolRow
       icon={FilePlus}
-      label={status === "completed" ? "Created" : "Creating"}
+      label={t(status === "completed" ? "Created" : "Creating")}
       detail={shortPath(inputField(input, "filePath"))}
       running={status === "running"}
     >
@@ -465,7 +472,7 @@ function SearchToolView({ input, status, field }: ToolViewProps & { field: strin
   return (
     <ToolRow
       icon={Search}
-      label={status === "completed" ? "Searched" : "Searching"}
+      label={t(status === "completed" ? "Searched" : "Searching")}
       detail={inputField(input, field)}
       running={status === "running"}
     />
@@ -476,7 +483,7 @@ function TaskToolView({ input, output, status }: ToolViewProps) {
   return (
     <ToolRow
       icon={Bot}
-      label={status === "completed" ? "Delegated" : "Delegating"}
+      label={t(status === "completed" ? "Delegated" : "Delegating")}
       detail={inputField(input, "description")}
       running={status === "running"}
     >
@@ -489,7 +496,7 @@ function WebFetchToolView({ input, status }: ToolViewProps) {
   return (
     <ToolRow
       icon={Globe}
-      label={status === "completed" ? "Fetched" : "Fetching"}
+      label={t(status === "completed" ? "Fetched" : "Fetching")}
       detail={inputField(input, "url")}
       running={status === "running"}
     />
@@ -510,7 +517,7 @@ function ExecuteToolView({ input, output, status }: ToolViewProps) {
   return (
     <ToolRow
       icon={Code2}
-      label={status === "completed" ? "Ran code" : "Running code"}
+      label={t(status === "completed" ? "Ran code" : "Running code")}
       detail={toolsInCode(code)}
       running={status === "running"}
     >
@@ -552,7 +559,7 @@ function InlineCode({ children }: { children?: ReactNode }) {
   return (
     <button
       type="button"
-      title={`Show ${object.path} in the Explorer`}
+      title={t("Show {path} in the Explorer", { path: object.path })}
       onClick={() => {
         posthog.capture("chat_object_opened", analyticsProperties("explorer"));
         focusObject(object.path);
@@ -743,7 +750,7 @@ const ReasoningPartView = memo(function ReasoningPartView({
   if (!part.text) return null;
   const thinking = !part.time?.end;
   return (
-    <ToolRow icon={Brain} label={thinking ? "Thinking" : "Thought"} running={thinking}>
+    <ToolRow icon={Brain} label={t(thinking ? "Thinking" : "Thought")} running={thinking}>
       <p className="whitespace-pre-wrap text-xs leading-relaxed text-muted-foreground">
         {part.text}
       </p>
@@ -765,7 +772,7 @@ const ToolPartView = memo(function ToolPartView({
 
   if (errorMsg) {
     return (
-      <ToolRow icon={CircleAlert} label={`${toolTitle(tool)} failed`} failed>
+      <ToolRow icon={CircleAlert} label={t("{tool} failed", { tool: toolTitle(tool) })} failed>
         <ToolText text={errorMsg} />
       </ToolRow>
     );
@@ -819,7 +826,7 @@ const CompactionPartView = memo(function CompactionPartView() {
         <line x1="14" y1="10" x2="21" y2="3" />
         <line x1="3" y1="21" x2="10" y2="14" />
       </svg>
-      Context compacted
+      {t("Context compacted")}
     </div>
   );
 });
@@ -866,7 +873,9 @@ function ModelSwitchCard({
       <div className="text-sm font-medium">{presentation.title}</div>
       <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">
         {switchedTo
-          ? `Now using ${switchedTo.name}. Send your message again to keep going.`
+          ? t("Now using {name}. Send your message again to keep going.", {
+              name: switchedTo.name,
+            })
           : presentation.description}
       </p>
       {target && !switchedTo ? (
@@ -882,7 +891,7 @@ function ModelSwitchCard({
           }}
           className="mt-2.5 inline-flex h-7 items-center rounded-md bg-foreground px-2.5 text-xs font-medium text-background transition-opacity hover:opacity-90"
         >
-          Switch to another free model
+          {t("Switch to another free model")}
         </button>
       ) : null}
     </div>
@@ -915,7 +924,11 @@ const ModelErrorCard = memo(function ModelErrorCard({
     // Once the limit has lifted or the chat has moved on, it's just history.
     const limitOver = hitAt !== undefined && now >= freeLimitEndsAt(error, hitAt);
     if (limitOver || !isLatest) {
-      return <p className="my-1 text-xs text-muted-foreground">You reached the free limit here.</p>;
+      return (
+        <p className="my-1 text-xs text-muted-foreground">
+          {t("You reached the free limit here.")}
+        </p>
+      );
     }
     return (
       <div role="alert" className="my-1 rounded-xl border bg-card px-3.5 py-3">
@@ -929,7 +942,7 @@ const ModelErrorCard = memo(function ModelErrorCard({
           rel="noreferrer"
           className="mt-2.5 inline-flex h-7 items-center rounded-md bg-foreground px-2.5 text-xs font-medium text-background transition-opacity hover:opacity-90"
         >
-          See OpenCode Go
+          {t("See OpenCode Go")}
         </a>
       </div>
     );
@@ -964,7 +977,7 @@ const ModelErrorCard = memo(function ModelErrorCard({
           {presentation.detail && presentation.detail !== presentation.description && (
             <details className="mt-1">
               <summary className="cursor-pointer text-sm opacity-55 transition-opacity hover:opacity-100">
-                Provider details
+                {t("Provider details")}
               </summary>
               <div className="mt-1 break-words pl-3 font-mono text-sm leading-relaxed opacity-70">
                 {presentation.detail.slice(0, 1000)}
@@ -1059,7 +1072,7 @@ const QuestionPrompt = memo(function QuestionPrompt({
           {q.custom !== false && (
             <input
               type="text"
-              placeholder="Type your own answer..."
+              placeholder={t("Type your own answer...")}
               value={customInputs[qIdx] ?? ""}
               onChange={(e) => setCustomInputs((prev) => ({ ...prev, [qIdx]: e.target.value }))}
               className="mt-2 w-full rounded-md border bg-transparent px-2 py-1 text-xs placeholder:text-muted-foreground/40 focus:outline-none focus:ring-1 focus:ring-blue-300"
@@ -1073,14 +1086,14 @@ const QuestionPrompt = memo(function QuestionPrompt({
           onClick={submit}
           className="rounded-md bg-foreground px-3 py-1 text-xs font-medium text-background transition-opacity hover:opacity-90"
         >
-          Submit
+          {t("Submit")}
         </button>
         <button
           type="button"
           onClick={() => onReject(question.id)}
           className="rounded-md px-3 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
         >
-          Dismiss
+          {t("Dismiss")}
         </button>
       </div>
     </div>
@@ -1111,7 +1124,7 @@ const UserPartsView = memo(
               >
                 <img
                   src={p.url}
-                  alt={p.filename ?? "attachment"}
+                  alt={p.filename ?? t("attachment")}
                   className="max-h-32 max-w-[200px] object-cover"
                 />
               </button>
@@ -1200,7 +1213,7 @@ const BusyThinkingIndicator = memo(function BusyThinkingIndicator({
   lastMessage: MessageWithParts | undefined;
 }) {
   if (status?.type === "retry") {
-    return <BloxBotThinking label="Waiting to retry" detail={status.message} />;
+    return <BloxBotThinking label={t("Waiting to retry")} detail={status.message} />;
   }
   if (status?.type !== "busy" || !lastMessage || lastMessage.info.role !== "user") return null;
   return <BloxBotThinking />;
@@ -1292,9 +1305,11 @@ function ChatMessages() {
       <div className="flex flex-1 flex-col items-center justify-center px-6">
         <ImageLightbox />
         <div className="animate-fade-in-up text-center">
-          <h2 className="text-lg font-medium text-foreground">What would you like to build?</h2>
+          <h2 className="text-lg font-medium text-foreground">
+            {t("What would you like to build?")}
+          </h2>
           <p className="mt-2 text-xs text-muted-foreground">
-            Ask me to work on your Roblox game, build a small website, or anything else.
+            {t("Ask me to work on your Roblox game, build a small website, or anything else.")}
           </p>
         </div>
       </div>

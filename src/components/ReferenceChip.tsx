@@ -1,5 +1,6 @@
 import { Hash, SlidersHorizontal, Tag } from "lucide-react";
 import type { ExplorerReferenceKind } from "@/lib/explorer";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const FIELD_STYLES = {
@@ -40,7 +41,13 @@ export function ReferenceChip({
         field?.className ?? "border-blue-500/25 bg-blue-500/10 text-blue-700 dark:text-blue-300",
         className,
       )}
-      title={field ? `${field.title}${fieldKind === "tag" ? "" : " of"} ${path}` : path}
+      title={
+        field
+          ? fieldKind === "tag"
+            ? t("{field} {path}", { field: t(field.title), path })
+            : t("{field} of {path}", { field: t(field.title), path })
+          : path
+      }
     >
       {field ? <field.icon aria-hidden="true" size={11} className="shrink-0" /> : null}
       {label}

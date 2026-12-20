@@ -1,0 +1,73 @@
+/** Messages used across the app. */
+export const chunk3 = {
+  "Install & Restart": "Pasang & mulai ulang",
+  "Install Claude Code": "Pasang Claude Code",
+  "Installing...": "Memasang...",
+  "Instance hierarchy": "Hierarki instance",
+  Instructions: "Instruksi",
+  "is available": "tersedia",
+  "isn't open. Reopen it in Studio.": "tidak terbuka. Buka lagi di Studio.",
+  "It runs code the AI writes on your computer, so save your work first.":
+    "Ini menjalankan kode yang ditulis AI di komputer ini, jadi simpan dulu pekerjaan.",
+  "It wasn't added to your place, and BloxBot won't send this file again. Roblox may also warn your account, so check your Roblox messages.":
+    "File itu tidak ditambahkan ke place, dan BloxBot tidak akan mengirim file ini lagi. Roblox juga bisa memberi peringatan pada akun, jadi periksa pesan Roblox.",
+  "It's at": "Letaknya di",
+  KB: "KB",
+  "Keep scripts in ServerScriptService. Explain changes simply.":
+    "Simpan script di ServerScriptService. Jelaskan perubahan dengan sederhana.",
+  Language: "Bahasa",
+  "Leave blank to keep the saved key.": "Biarkan kosong untuk memakai key yang tersimpan.",
+  "Let's connect Studio": "Mari hubungkan Studio",
+  Links: "Tautan",
+  "Loading providers...": "Memuat provider...",
+  "Loading Studio targets": "Memuat target Studio",
+  "Loading...": "Memuat...",
+  "Looking for Roblox Studio": "Mencari Roblox Studio",
+  "MCP Permissions": "Izin MCP",
+  "menu and choose": "menu lalu pilih",
+  Message: "Pesan",
+  "Model IDs from your provider's API. Add one row for each model you want to use.":
+    "ID model dari API provider. Tambahkan satu baris untuk setiap model yang ingin digunakan.",
+  "Model name": "Nama model",
+  "Model to check": "Model yang dicek",
+  Models: "Model",
+  "My provider": "Provider saya",
+  Name: "Nama",
+  "New chat": "Chat baru",
+  Next: "Berikutnya",
+  "No attributes.": "Tidak ada atribut.",
+  "No matches.": "Tidak ada yang cocok.",
+  'No models matching "': 'Tidak ada model yang cocok dengan "',
+  "No provider matches “": "Tidak ada provider yang cocok dengan “",
+  "No sessions yet.": "Belum ada sesi.",
+  "No tags.": "Tidak ada tag.",
+  "Not available on this computer.": "Tidak tersedia di komputer ini.",
+  "Not recommended. BloxBot can get worse at Studio work, and your next message costs more because the AI has to rebuild its cache. Use Instructions instead.":
+    "Tidak disarankan. BloxBot bisa jadi kurang andal dalam pekerjaan Studio, dan pesan berikutnya lebih mahal karena AI harus membangun ulang cache-nya. Gunakan Instruksi sebagai gantinya.",
+  "Not uploaded. Nothing went to Roblox, and the file stays in its folder.":
+    "Tidak diunggah. Tidak ada yang dikirim ke Roblox, dan file tetap di foldernya.",
+  "Nothing was uploaded, because Studio hasn't approved this file's folder.":
+    "Tidak ada yang diunggah, karena Studio belum menyetujui folder file ini.",
+  Notifications: "Notifikasi",
+  "Notify me when": "Beri tahu saya saat",
+  "Object details": "Detail objek",
+  of: "dari",
+  "of 3": "dari 3",
+  Off: "Nonaktif",
+  "On by default. Also sends:": "Aktif secara default. Juga mengirim:",
+  "One tiny setup": "Satu langkah kecil",
+  "Open Blender": "Buka Blender",
+  "Open Explorer": "Buka Explorer",
+  "Open system settings": "Buka pengaturan sistem",
+  "Open the console": "Buka konsol",
+  "OpenAI-compatible endpoint, including the version path if it needs one.":
+    "Endpoint yang kompatibel dengan OpenAI, termasuk path versi jika diperlukan.",
+  "OpenCode Go has strong open models like Kimi, GLM and DeepSeek, from":
+    "OpenCode Go punya model open-source yang kuat seperti Kimi, GLM, dan DeepSeek, mulai dari",
+  "Optional. BloxBot earns nothing from these.":
+    "Opsional. BloxBot tidak mendapat untung dari ini.",
+  "Paste authorization code...": "Tempel kode otorisasi...",
+  "Paste it here.": "Tempel di sini.",
+  Pause: "Jeda",
+  Pick: "Pilih",
+};

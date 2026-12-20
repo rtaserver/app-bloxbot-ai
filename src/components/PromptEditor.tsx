@@ -39,6 +39,7 @@ import { ReferenceChip } from "@/components/ReferenceChip";
 import { MENU_LABEL, MENU_SURFACE } from "@/components/ui/menu";
 import { analyticsProperties } from "@/lib/analytics";
 import type { ExplorerNode, ExplorerReference } from "@/lib/explorer";
+import { t } from "@/lib/i18n";
 import type { Command } from "@/lib/opencode/types";
 import {
   buildObjectSearchIndex,
@@ -337,14 +338,14 @@ function TypeaheadPlugin({
 
   /** Says why the list is empty. A slash that isn't a command stays out of the way. */
   function emptyMessage(search: string): string | null {
-    if (kind === "command") return search ? null : "No commands available.";
+    if (kind === "command") return search ? null : t("No commands available.");
     if (objectIndex.length === 0) {
-      if (objectsLoading) return "Reading your place in Studio";
+      if (objectsLoading) return t("Reading your place in Studio");
       // With no Studio in play, "@media" is just something someone typed.
       if (noStudio && search) return null;
-      return objectsUnavailable ?? "Nothing to reference in this place yet.";
+      return objectsUnavailable ?? t("Nothing to reference in this place yet.");
     }
-    return `No objects match "${search}".`;
+    return t('No objects match "{search}".', { search });
   }
 
   return (
@@ -406,11 +407,11 @@ function TypeaheadPlugin({
         if (options.length === 0 && !empty) return null;
         return (
           <SuggestionMenu container={container}>
-            <div className={MENU_LABEL}>{kind === "object" ? "Objects" : "Commands"}</div>
+            <div className={MENU_LABEL}>{t(kind === "object" ? "Objects" : "Commands")}</div>
             {empty ? (
               <div className="px-2 pb-1.5 text-sm text-muted-foreground">{empty}</div>
             ) : (
-              <div role="listbox" aria-label={kind === "object" ? "Objects" : "Commands"}>
+              <div role="listbox" aria-label={t(kind === "object" ? "Objects" : "Commands")}>
                 {options.map((option, index) => (
                   <button
                     key={option.key}
@@ -558,7 +559,7 @@ export default forwardRef<PromptEditorHandle, PromptEditorProps>(function Prompt
           contentEditable={
             <ContentEditable
               className="app-scrollbar max-h-48 min-h-10 overflow-y-auto whitespace-pre-wrap pb-2 pt-1 text-sm leading-relaxed outline-none"
-              aria-label="Message"
+              aria-label={t("Message")}
               onKeyDown={(event) => {
                 if (event.key !== "Enter" || event.shiftKey) return;
                 if (document.querySelector("[data-prompt-menu] [role=option]")) return;

@@ -20,6 +20,7 @@ import { useSessions } from "@/hooks/useSessions";
 import { useStudioConnection } from "@/hooks/useStudioConnection";
 import { analyticsProperties, POSTHOG_PROJECT_TOKEN } from "@/lib/analytics";
 import { desktop } from "@/lib/desktop";
+import { t } from "@/lib/i18n";
 import { setChatOnScreen, setSessionOpener } from "@/lib/sessionNotifications";
 import { useActiveSession } from "@/providers/ActiveSessionProvider";
 import { useExplorerReference } from "@/providers/ExplorerReferenceProvider";
@@ -82,7 +83,7 @@ function Chat() {
   // Setup is gone and took focus with it, so it goes to the message box, or New chat with no chat open.
   const focusWhatsNext = useCallback(() => {
     requestAnimationFrame(() => {
-      const box = document.querySelector<HTMLElement>('[aria-label="Message"]');
+      const box = document.querySelector<HTMLElement>(`[aria-label="${t("Message")}"]`);
       (box ?? newChatRef.current)?.focus();
     });
   }, []);
@@ -292,7 +293,7 @@ function Chat() {
     }
     explorerOpenedByHand.current = false;
     requestAnimationFrame(() =>
-      document.querySelector<HTMLElement>('[aria-label="Search Explorer"]')?.focus(),
+      document.querySelector<HTMLElement>(`[aria-label="${t("Search Explorer")}"]`)?.focus(),
     );
   }, [renderedSidePanel, sidePanelExiting]);
   const handleToggleExplorer = useCallback(() => {
@@ -331,7 +332,7 @@ function Chat() {
     previousPanelRef.current = renderedSidePanel;
     if (hasStudioTarget) setPanelNote("");
     if (previous !== "explorer" || renderedSidePanel !== null) return;
-    if (!hasStudioTarget) setPanelNote("Explorer closed.");
+    if (!hasStudioTarget) setPanelNote(t("Explorer closed."));
     if (document.activeElement === document.body) focusWhatsNext();
   }, [renderedSidePanel, hasStudioTarget, focusWhatsNext]);
 
@@ -356,7 +357,7 @@ function Chat() {
   if (showSettings && !showStudioSetup && !needsSetup && !connectionPending) {
     return (
       <div className="flex min-h-0 flex-1 bg-sidebar">
-        <Suspense fallback={<LoadingScreen message="Loading settings..." />}>
+        <Suspense fallback={<LoadingScreen message={t("Loading settings...")} />}>
           <Settings onClose={handleSessionSelect} />
         </Suspense>
       </div>
@@ -375,10 +376,10 @@ function Chat() {
                 onClick={handleToggleExplorer}
                 className={`${MENU_TRIGGER} gap-1.5`}
                 aria-pressed={!explorerCollapsed && !showPlaytest}
-                title={explorerCollapsed ? "Open Explorer" : "Close Explorer"}
+                title={t(explorerCollapsed ? "Open Explorer" : "Close Explorer")}
               >
                 <Boxes aria-hidden="true" size={14} />
-                Explorer
+                {t("Explorer")}
               </button>
               {hasSelectedStudio ? (
                 <button
@@ -389,11 +390,11 @@ function Chat() {
                   aria-pressed={showPlaytest}
                   title={
                     studioTarget?.sendBlock ??
-                    (isBusy ? "Wait for the agent to finish" : "Create a playtest plan")
+                    t(isBusy ? "Wait for the agent to finish" : "Create a playtest plan")
                   }
                 >
                   <Play aria-hidden="true" size={14} fill="currentColor" />
-                  Playtest
+                  {t("Playtest")}
                 </button>
               ) : null}
             </>,
@@ -430,15 +431,17 @@ function Chat() {
             needsChoice={needsStudioChoice}
           />
         ) : connectionPending ? (
-          <LoadingScreen message="Finding Roblox Studio" animation="dots" />
+          <LoadingScreen message={t("Finding Roblox Studio")} animation="dots" />
         ) : !ready ? (
-          <LoadingScreen message="Initializing..." />
+          <LoadingScreen message={t("Initializing...")} />
         ) : !activeSessionId ? (
           <div className="flex flex-1 flex-col items-center justify-center px-6">
             <div className="animate-fade-in-up text-center">
-              <h2 className="text-xl font-medium text-foreground">What would you like to build?</h2>
+              <h2 className="text-xl font-medium text-foreground">
+                {t("What would you like to build?")}
+              </h2>
               <p className="mt-2 max-w-md text-sm text-muted-foreground">
-                Start a new chat, or pick up where you left off.
+                {t("Start a new chat, or pick up where you left off.")}
               </p>
               <button
                 ref={newChatRef}
@@ -458,7 +461,7 @@ function Chat() {
                   <line x1="12" y1="5" x2="12" y2="19" />
                   <line x1="5" y1="12" x2="19" y2="12" />
                 </svg>
-                New chat
+                {t("New chat")}
               </button>
             </div>
           </div>
@@ -466,7 +469,7 @@ function Chat() {
           <>
             <div className="flex h-11 shrink-0 items-center justify-between gap-3 px-3">
               <h3 className="min-w-0 truncate text-lg font-medium">
-                {activeSessionTitle || "Untitled"}
+                {activeSessionTitle || t("Untitled")}
               </h3>
               <div className="flex max-w-[45%] shrink-0">
                 <StudioTargetPicker

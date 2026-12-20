@@ -18,6 +18,7 @@ import { Data, Effect, Either, Schema } from "effect";
 import extractZip from "extract-zip";
 import { x as extractTar } from "tar";
 
+import { t } from "../../src/lib/i18n/messages";
 import type { OpenCodeStartupProgress } from "../../src/types/desktop";
 import { PINNED_OPENCODE_RELEASE, type PinnedOpenCodeRelease } from "./openCodePinnedRelease";
 
@@ -306,7 +307,10 @@ function watchForStall(timeoutMs: number, receivedBytes: () => number) {
       const receivedMb = (receivedBytes() / 1024 ** 2).toFixed(1);
       controller.abort(
         new DownloadStalledError(
-          `stalled, no data for ${timeoutMs / 1000} seconds (${receivedMb} MB received)`,
+          t("stalled, no data for {seconds} seconds ({received} MB received)", {
+            seconds: timeoutMs / 1000,
+            received: receivedMb,
+          }),
         ),
       );
     }, timeoutMs);
@@ -487,7 +491,7 @@ async function downloadWithResume(
       // With data in hand, a passing error shouldn't cost it, so this goes the way a drop does.
       if (!response.ok && partial.bytes > 0) {
         await response.body?.cancel().catch(() => {});
-        throw new Error(`the server answered ${response.status}`);
+        throw new Error(t("the server answered {status}", { status: response.status }));
       }
       if (!response.ok) return { archiveBuffer: undefined, response };
       if (partial.bytes > 0 && resumedFrom(response) !== partial.bytes) {
@@ -497,7 +501,7 @@ async function downloadWithResume(
           partial = emptyDownload();
           bytesAtLastFailure = 0;
           if (resumes++ < DOWNLOAD_RESUMES) continue;
-          throw new Error("the server sent the wrong part of the file");
+          throw new Error(t("the server sent the wrong part of the file"));
         }
         partial = emptyDownload();
       }
@@ -588,7 +592,9 @@ export function getOpenCodeAssetSpec(
       format: "tar.gz",
     });
   }
-  return fail(`OpenCode does not provide a supported binary for ${platform}/${arch}`);
+  return fail(
+    t("OpenCode does not provide a supported binary for {platform}/{arch}", { platform, arch }),
+  );
 }
 
 export function selectCompatibleRelease(
@@ -616,8 +622,10 @@ export function selectCompatibleRelease(
 export function describeNetworkError(cause: unknown, timeoutMs: number): string {
   if (cause instanceof DownloadStalledError) return cause.message;
   if (cause instanceof Error || cause instanceof DOMException) {
-    if (cause.name === "TimeoutError") return `timed out after ${timeoutMs / 1000} seconds`;
-    if (cause.name === "AbortError") return "aborted";
+    if (cause.name === "TimeoutError") {
+      return t("timed out after {seconds} seconds", { seconds: timeoutMs / 1000 });
+    }
+    if (cause.name === "AbortError") return t("aborted");
   }
   if (cause instanceof Error) {
     // Node's fetch rejects with "fetch failed" and puts the DNS/socket error in `cause`.
@@ -662,7 +670,7 @@ const tryNetwork = <A>(
 function findCompatibleRelease(fetchFn: Fetch, archiveName: string, avoid?: readonly string[]) {
   return Effect.gen(function* () {
     const { releasesJson, response } = yield* tryNetwork(
-      "GitHub release lookup failed",
+      t("GitHub release lookup failed"),
       LOOKUP_TIMEOUT_MS,
       async (signal) => {
         const response = await fetchFn(`${OPEN_CODE_API}?per_page=${RELEASES_PER_PAGE}`, {
@@ -681,7 +689,7 @@ function findCompatibleRelease(fetchFn: Fetch, archiveName: string, avoid?: read
     );
     if (!response.ok) {
       return yield* fail(
-        `GitHub release lookup failed with ${describeHttpFailure(response)}`,
+        t("GitHub release lookup failed with {detail}", { detail: describeHttpFailure(response) }),
         undefined,
         "network",
       );
@@ -690,14 +698,21 @@ function findCompatibleRelease(fetchFn: Fetch, archiveName: string, avoid?: read
     const releases = yield* Schema.decodeUnknown(GitHubReleasesSchema)(releasesJson).pipe(
       Effect.mapError(
         (cause) =>
-          new OpenCodeBinaryError({ message: "GitHub returned an invalid release list", cause }),
+          new OpenCodeBinaryError({
+            message: t("GitHub returned an invalid release list"),
+            cause,
+          }),
       ),
     );
 
     const release = selectCompatibleRelease(releases, archiveName, avoid);
     if (release) return release;
     return yield* fail(
-      `No stable OpenCode ${SUPPORTED_MAJOR}.${SUPPORTED_MINOR}.x release is available for ${archiveName}`,
+      t("No stable OpenCode {major}.{minor}.x release is available for {asset}", {
+        major: SUPPORTED_MAJOR,
+        minor: SUPPORTED_MINOR,
+        asset: archiveName,
+      }),
     );
   });
 }
@@ -716,7 +731,7 @@ function sha256File(path: string): Effect.Effect<string, OpenCodeBinaryError> {
       resume(
         Effect.fail(
           new OpenCodeBinaryError({
-            message: `Failed to hash ${path}: ${describeCause(cause)}`,
+            message: t("Failed to hash {path}: {cause}", { path, cause: describeCause(cause) }),
             cause,
             reason: classifyFileError(cause),
           }),
@@ -962,7 +977,10 @@ function requireFreeSpace(context: InstallContext) {
     const freeMb = yield* lowFreeSpaceMb(context);
     if (freeMb === null) return;
     return yield* fail(
-      `Not enough free disk space to install OpenCode: ${freeMb} MB free, ${MIN_FREE_BYTES / 1024 ** 2} MB needed`,
+      t("Not enough free disk space to install OpenCode: {free} MB free, {needed} MB needed", {
+        free: freeMb,
+        needed: MIN_FREE_BYTES / 1024 ** 2,
+      }),
       undefined,
       "disk_full",
     );
@@ -974,27 +992,40 @@ function inspectExecutable(
   context: InstallContext,
   executable: string,
   expectedSize: number | undefined,
+  missing: "missing" | "vanished" = "missing",
 ): Effect.Effect<string | null, OpenCodeBinaryError> {
   const name = context.spec.executableName;
   return Effect.tryPromise(() => context.fileSystem.stat(executable)).pipe(
     Effect.map((executableStat) => {
-      if (!executableStat.isFile()) return `${name} is not a file`;
-      if (executableStat.size === 0) return `${name} is empty`;
+      if (!executableStat.isFile()) return t("{name} is not a file", { name });
+      if (executableStat.size === 0) return t("{name} is empty", { name });
       if (expectedSize !== undefined && executableStat.size < expectedSize) {
-        return `${name} is ${executableStat.size} of ${expectedSize} bytes`;
+        return t("{name} is {size} of {expected} bytes", {
+          name,
+          size: executableStat.size,
+          expected: expectedSize,
+        });
       }
       return null;
     }),
     Effect.catchAll(({ error }) => {
       const code = errorCode(error);
-      if (code === "ENOENT") return Effect.succeed(`${name} is missing`);
+      if (code === "ENOENT") {
+        return Effect.succeed(
+          missing === "vanished"
+            ? t("{name} vanished", { name })
+            : t("{name} is missing", { name }),
+        );
+      }
       // Security software scanning the new file can briefly lock it; retry like an extract lock.
       if (code !== undefined && LOCKED_CODES.has(code)) {
-        return Effect.succeed(`${name} is locked (${code})`);
+        return Effect.succeed(t("{name} is locked ({code})", { name, code }));
       }
       return Effect.fail(
             new OpenCodeBinaryError({
-              message: `Failed to inspect the extracted OpenCode binary: ${describeCause(error)}`,
+              message: t("Failed to inspect the extracted OpenCode binary: {cause}", {
+                cause: describeCause(error),
+              }),
               cause: error,
               reason: classifyFileError(error),
             }),
@@ -1027,7 +1058,10 @@ function extractOnce(
       const freeMb = yield* lowFreeSpaceMb(context);
       if (freeMb !== null) {
         return yield* fail(
-          `Failed to extract the OpenCode archive: ${problem} after extraction with ${freeMb} MB free, ${MIN_FREE_BYTES / 1024 ** 2} MB needed`,
+          t(
+            "Failed to extract the OpenCode archive: {problem} after extraction with {free} MB free, {needed} MB needed",
+            { problem, free: freeMb, needed: MIN_FREE_BYTES / 1024 ** 2 },
+          ),
           undefined,
           "disk_full",
         );
@@ -1035,14 +1069,17 @@ function extractOnce(
       return {
         _tag: "Retry",
         error: new OpenCodeBinaryError({
-          message: `Failed to extract the OpenCode archive: ${problem} after extraction, likely removed by security software`,
+          message: t(
+            "Failed to extract the OpenCode archive: {problem} after extraction, likely removed by security software",
+            { problem },
+          ),
           reason: "blocked_by_security",
         }),
       } satisfies ExtractAttempt;
     });
 
   return Effect.gen(function* () {
-    yield* tryPromise("Failed to create the OpenCode installation directory", async () => {
+    yield* tryPromise(t("Failed to create the OpenCode installation directory"), async () => {
       await rm(installDirectory, { recursive: true, force: true });
       await mkdir(installDirectory, { recursive: true });
     });
@@ -1054,7 +1091,9 @@ function extractOnce(
       const cause = extracted.left.error;
       const code = errorCode(cause);
       const error = new OpenCodeBinaryError({
-        message: `Failed to extract the OpenCode archive: ${describeCause(cause)}`,
+        message: t("Failed to extract the OpenCode archive: {cause}", {
+          cause: describeCause(cause),
+        }),
         cause,
         reason: classifyFileError(cause),
       });
@@ -1070,8 +1109,8 @@ function extractOnce(
 
     // Security software can quarantine the file a moment after it's written.
     yield* sleep(context.delays.verifyMs);
-    const later = yield* inspectExecutable(context, executable, expectedSize);
-    if (later !== null) return yield* incomplete(later.replace(/ is missing$/, " vanished"));
+    const later = yield* inspectExecutable(context, executable, expectedSize, "vanished");
+    if (later !== null) return yield* incomplete(later);
 
     return { _tag: "Extracted", installDirectory } satisfies ExtractAttempt;
   });
@@ -1101,7 +1140,7 @@ function extractWithRetry(
           ? "blocked_by_security"
           : classifyFileError(result.error.cause, true);
         return yield* fail(
-          `${result.error.message} (${number} attempts)`,
+          t("{message} ({count} attempts)", { message: result.error.message, count: number }),
           result.error.cause ?? errors,
           reason,
         );
@@ -1145,9 +1184,14 @@ function publishWithRetry(
       const code = errorCode(cause);
       const retryable = code !== undefined && RENAME_RETRY_CODES.has(code);
       if (!retryable || number > retryDelays.length) {
-        const suffix = retryable ? ` (${number} attempts)` : "";
+        const causeText = describeCause(cause);
         return yield* fail(
-          `Failed to publish the OpenCode installation: ${describeCause(cause)}${suffix}`,
+          retryable
+            ? t("Failed to publish the OpenCode installation: {cause} ({count} attempts)", {
+                cause: causeText,
+                count: number,
+              })
+            : t("Failed to publish the OpenCode installation: {cause}", { cause: causeText }),
           cause,
           classifyFileError(cause, retryable),
         );
@@ -1184,9 +1228,14 @@ function replaceWithRetry(
       const code = errorCode(cause);
       const retryable = code !== undefined && RENAME_RETRY_CODES.has(code);
       if (!retryable || number > retryDelays.length) {
-        const suffix = retryable ? ` (${number} attempts)` : "";
+        const causeText = describeCause(cause);
         return yield* fail(
-          `Failed to replace the cached OpenCode version: ${describeCause(cause)}${suffix}`,
+          retryable
+            ? t("Failed to replace the cached OpenCode version: {cause} ({count} attempts)", {
+                cause: causeText,
+                count: number,
+              })
+            : t("Failed to replace the cached OpenCode version: {cause}", { cause: causeText }),
           cause,
           classifyFileError(cause, retryable),
         );
@@ -1222,7 +1271,7 @@ function installRelease(
         : null;
     const { archiveBuffer, response } = alreadyVerified
       ? { archiveBuffer: alreadyVerified, response: new Response() }
-      : yield* tryNetwork("OpenCode download failed", DOWNLOAD_STALL_TIMEOUT_MS, (signal) =>
+      : yield* tryNetwork(t("OpenCode download failed"), DOWNLOAD_STALL_TIMEOUT_MS, (signal) =>
           downloadWithResume(
             release.asset.browser_download_url,
             downloadFetch,
@@ -1234,13 +1283,17 @@ function installRelease(
         );
     if (!response.ok) {
       return yield* fail(
-        `OpenCode download failed with ${describeHttpFailure(response)}`,
+        t("OpenCode download failed with {detail}", { detail: describeHttpFailure(response) }),
         undefined,
         "network",
       );
     }
     if (archiveBuffer === undefined) {
-      return yield* fail("OpenCode returned an unreadable download", undefined, "network");
+      return yield* fail(
+        t("OpenCode returned an unreadable download"),
+        undefined,
+        "network",
+      );
     }
 
     const archive = Buffer.from(archiveBuffer);
@@ -1249,7 +1302,7 @@ function installRelease(
     if (archiveSha256 !== release.archiveSha256) {
       yield* Effect.promise(() => rm(savedDownload, { force: true }).catch(() => {}));
       return yield* fail(
-        "The downloaded OpenCode archive failed SHA-256 verification",
+        t("The downloaded OpenCode archive failed SHA-256 verification"),
         undefined,
         "network",
       );
@@ -1260,7 +1313,7 @@ function installRelease(
     // Made only now: a slow download can outlast the hour after which another launch sweeps
     // the folder away, and nothing goes in it until the download is done.
     const installed = yield* Effect.acquireUseRelease(
-      tryPromise("Failed to create a temporary OpenCode directory", () =>
+      tryPromise(t("Failed to create a temporary OpenCode directory"), () =>
         mkdtemp(join(platformDirectory, ".download-")),
       ),
       // Node filesystem and archive APIs do not accept AbortSignal. Mask this
@@ -1269,7 +1322,7 @@ function installRelease(
         Effect.uninterruptible(
           Effect.gen(function* () {
             const archivePath = join(temporaryDirectory, spec.archiveName);
-            yield* tryPromise("Failed to write the OpenCode archive", () =>
+            yield* tryPromise(t("Failed to write the OpenCode archive"), () =>
               writeFile(archivePath, archive),
             );
             const installDirectory = yield* extractWithRetry(
@@ -1280,7 +1333,7 @@ function installRelease(
 
             const executable = join(installDirectory, spec.executableName);
             if (platform !== "win32") {
-              yield* tryPromise("Failed to make the OpenCode binary executable", () =>
+              yield* tryPromise(t("Failed to make the OpenCode binary executable"), () =>
                 chmod(executable, 0o755),
               );
             }
@@ -1294,7 +1347,7 @@ function installRelease(
               archiveSha256,
               binarySha256: yield* sha256File(executable),
             };
-            yield* tryPromise("Failed to write OpenCode cache metadata", () =>
+            yield* tryPromise(t("Failed to write OpenCode cache metadata"), () =>
               writeFile(join(installDirectory, "metadata.json"), JSON.stringify(metadata, null, 2)),
             );
             const findPublished = readValidCachedBinary(
@@ -1420,7 +1473,7 @@ export function ensureOpenCodeBinary(
   return Effect.gen(function* () {
     yield* Effect.sync(() => options.onStartupProgress?.({ phase: "checking" }));
     const spec = yield* getOpenCodeAssetSpec(platform, arch);
-    yield* tryPromise("Failed to create the OpenCode cache directory", () =>
+    yield* tryPromise(t("Failed to create the OpenCode cache directory"), () =>
       mkdir(platformDirectory, { recursive: true }),
     );
 
@@ -1515,11 +1568,19 @@ export function ensureOpenCodeBinary(
     // The connection gave out partway, or security software blocked it. The pinned file comes from
     // the same place and would be blocked the same way, so trying it only starts again from nothing.
     const blocked = updateError.reason === "blocked_by_security";
-    if (blocked || updateError.message.startsWith("OpenCode download failed: ")) {
+    const downloadFailedPrefix = `${t("OpenCode download failed")}: `;
+    if (blocked || updateError.message.startsWith(downloadFailedPrefix)) {
       const reason = blocked ? "blocked_by_security" : "network";
       return yield* fail(
-        `Unable to download a verified OpenCode ${SUPPORTED_MAJOR}.${SUPPORTED_MINOR}.x release and no cached copy is available. ` +
-          `Release check: ${updateError.message} (reason: ${reason})`,
+        t(
+          "Unable to download a verified OpenCode {major}.{minor}.x release and no cached copy is available. Release check: {message} (reason: {reason})",
+          {
+            major: SUPPORTED_MAJOR,
+            minor: SUPPORTED_MINOR,
+            message: updateError.message,
+            reason,
+          },
+        ),
         updateError,
         reason,
       );
@@ -1528,9 +1589,9 @@ export function ensureOpenCodeBinary(
     const pinned = pinnedCompatibleRelease(pinnedRelease, platform, arch, spec);
     const pinnedResult = yield* Effect.either(
       !pinned
-        ? fail(`No pinned OpenCode release for ${platform}/${arch}`)
+        ? fail(t("No pinned OpenCode release for {platform}/{arch}", { platform, arch }))
         : notes.distrusted.includes(pinned.version.value)
-          ? fail("it has already failed to run on this computer")
+          ? fail(t("it has already failed to run on this computer"))
           : install(pinned),
     );
     if (Either.isRight(pinnedResult)) {
@@ -1543,9 +1604,17 @@ export function ensureOpenCodeBinary(
 
     const reason = combinedFailureReason(updateError, pinnedResult.left);
     return yield* fail(
-      `Unable to download a verified OpenCode ${SUPPORTED_MAJOR}.${SUPPORTED_MINOR}.x release and no cached copy is available. ` +
-        `Release check: ${updateError.message}. ` +
-        `Pinned v${pinnedRelease.version}: ${pinnedResult.left.message} (reason: ${reason})`,
+      t(
+        "Unable to download a verified OpenCode {major}.{minor}.x release and no cached copy is available. Release check: {message}. Pinned v{version}: {pinned} (reason: {reason})",
+        {
+          major: SUPPORTED_MAJOR,
+          minor: SUPPORTED_MINOR,
+          message: updateError.message,
+          version: pinnedRelease.version,
+          pinned: pinnedResult.left.message,
+          reason,
+        },
+      ),
       [updateError, pinnedResult.left],
       reason,
     );

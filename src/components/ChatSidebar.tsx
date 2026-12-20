@@ -10,6 +10,7 @@ import { useUnarchiveSession } from "@/hooks/mutations/useUnarchiveSession";
 import { useSessionStatuses } from "@/hooks/useSessionStatuses";
 import { useSessions } from "@/hooks/useSessions";
 import { analyticsProperties, countBucket } from "@/lib/analytics";
+import { t } from "@/lib/i18n";
 import type { Session } from "@/lib/opencode/types";
 import { useActiveSession } from "@/providers/ActiveSessionProvider";
 
@@ -29,10 +30,10 @@ function formatTime(timestamp: number): string {
   const diffHrs = Math.floor(diffMs / 3600000);
   const diffDays = Math.floor(diffMs / 86400000);
 
-  if (diffMins < 1) return "just now";
-  if (diffMins < 60) return `${diffMins}m ago`;
-  if (diffHrs < 24) return `${diffHrs}h ago`;
-  if (diffDays < 7) return `${diffDays}d ago`;
+  if (diffMins < 1) return t("just now");
+  if (diffMins < 60) return t("{count}m ago", { count: diffMins });
+  if (diffHrs < 24) return t("{count}h ago", { count: diffHrs });
+  if (diffDays < 7) return t("{count}d ago", { count: diffDays });
   return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
@@ -131,7 +132,7 @@ const ChatSidebar = memo(function ChatSidebar({
 
   function startRename(session: { id: string; title?: string }) {
     setEditingId(session.id);
-    setEditValue(session.title || "Untitled");
+    setEditValue(session.title || t("Untitled"));
   }
 
   function commitRename() {
@@ -222,7 +223,7 @@ const ChatSidebar = memo(function ChatSidebar({
             <button
               onClick={onToggle}
               className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-              title="Expand sidebar"
+              title={t("Expand sidebar")}
             >
               <svg
                 width="14"
@@ -240,7 +241,7 @@ const ChatSidebar = memo(function ChatSidebar({
             <button
               onClick={handleCreate}
               className="mt-2 flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-              title="New chat"
+              title={t("New chat")}
             >
               <svg
                 width="14"
@@ -260,7 +261,7 @@ const ChatSidebar = memo(function ChatSidebar({
           <button
             onClick={onOpenSettings}
             className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-            title="Settings"
+            title={t("Settings")}
           >
             <svg
               width="14"
@@ -280,12 +281,12 @@ const ChatSidebar = memo(function ChatSidebar({
       ) : (
         <>
           <div className="flex h-11 items-center justify-between px-3">
-            <span className="text-sm font-medium text-muted-foreground">Chats</span>
+            <span className="text-sm font-medium text-muted-foreground">{t("Chats")}</span>
             <div className="flex items-center gap-0.5">
               <button
                 onClick={handleCreate}
                 className="flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                title="New chat"
+                title={t("New chat")}
               >
                 <svg
                   width="13"
@@ -304,7 +305,7 @@ const ChatSidebar = memo(function ChatSidebar({
               <button
                 onClick={onToggle}
                 className="flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                title="Collapse sidebar"
+                title={t("Collapse sidebar")}
               >
                 <svg
                   width="13"
@@ -325,9 +326,9 @@ const ChatSidebar = memo(function ChatSidebar({
           <div className="flex-1 overflow-y-auto overflow-x-hidden py-1">
             {activeSessions.length === 0 && snoozedSessions.length === 0 && (
               <div className="animate-fade-in px-3 py-6 text-center text-xs text-muted-foreground">
-                No sessions yet.
+                {t("No sessions yet.")}
                 <br />
-                Start a new one to begin.
+                {t("Start a new one to begin.")}
               </div>
             )}
             {activeSessions.map((session, index) => {
@@ -390,7 +391,7 @@ const ChatSidebar = memo(function ChatSidebar({
                             className="truncate text-sm leading-snug group-focus-within:pr-14 group-hover:pr-14"
                             title={session.title || undefined}
                           >
-                            {session.title || "Untitled"}
+                            {session.title || t("Untitled")}
                           </div>
                           <div className="mt-0.5 text-xs text-muted-foreground">
                             {formatTime(session.time.updated)}
@@ -414,7 +415,7 @@ const ChatSidebar = memo(function ChatSidebar({
                             startRename(session);
                           }}
                           className="flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:text-foreground"
-                          title="Rename"
+                          title={t("Rename")}
                         >
                           <svg
                             width="10"
@@ -439,8 +440,8 @@ const ChatSidebar = memo(function ChatSidebar({
                           className="flex h-5 w-5 items-center justify-center rounded text-muted-foreground transition-colors hover:text-foreground disabled:cursor-not-allowed disabled:opacity-35"
                           title={
                             status && status.type !== "idle"
-                              ? "Wait for session to finish"
-                              : "Snooze"
+                              ? t("Wait for session to finish")
+                              : t("Snooze")
                           }
                         >
                           <svg
@@ -486,7 +487,7 @@ const ChatSidebar = memo(function ChatSidebar({
                 >
                   <polyline points="9 18 15 12 9 6" />
                 </svg>
-                Snoozed
+                {t("Snoozed")}
                 <span className="ml-auto font-normal tabular-nums">{snoozedSessions.length}</span>
               </button>
 
@@ -506,17 +507,19 @@ const ChatSidebar = memo(function ChatSidebar({
                         type="button"
                         onClick={() => handleSnoozedSelect(session.id)}
                         className="min-w-0 flex-1 px-2 py-1.5 text-left"
-                        title={`Open snoozed session ${session.title || "Untitled"}`}
+                        title={t("Open snoozed session {title}", {
+                          title: session.title || t("Untitled"),
+                        })}
                       >
                         <div className="truncate text-sm leading-snug opacity-80">
-                          {session.title || "Untitled"}
+                          {session.title || t("Untitled")}
                         </div>
                       </button>
                       <button
                         type="button"
                         onClick={() => handleUnsnooze(session.id)}
                         className="mr-1 flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground opacity-0 transition-opacity hover:text-foreground group-focus-within:opacity-100 group-hover:opacity-100"
-                        title="Unsnooze"
+                        title={t("Unsnooze")}
                       >
                         <svg
                           width="10"
@@ -558,7 +561,7 @@ const ChatSidebar = memo(function ChatSidebar({
                 <circle cx="12" cy="12" r="3" />
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
               </svg>
-              Settings
+              {t("Settings")}
             </button>
           </div>
 
@@ -579,7 +582,7 @@ const ChatSidebar = memo(function ChatSidebar({
                   requestDelete(session);
                 }}
               >
-                Delete
+                {t("Delete")}
               </button>
             </div>
           )}
@@ -600,14 +603,16 @@ const ChatSidebar = memo(function ChatSidebar({
                   className="animate-scale-in w-full max-w-sm rounded-xl border bg-card p-5 text-card-foreground shadow-2xl"
                 >
                   <h2 id="delete-session-title" className="text-base font-medium">
-                    Delete chat?
+                    {t("Delete chat?")}
                   </h2>
                   <p
                     id="delete-session-description"
                     className="mt-1.5 text-xs leading-relaxed text-muted-foreground"
                   >
-                    “{deleteTarget.title || "Untitled"}” and its full conversation history will be
-                    permanently deleted. This cannot be undone.
+                    “{deleteTarget.title || t("Untitled")}
+                    {t(
+                      "” and its full conversation history will be permanently deleted. This cannot be undone.",
+                    )}
                   </p>
                   <div className="mt-5 flex justify-end gap-2">
                     <button
@@ -616,14 +621,14 @@ const ChatSidebar = memo(function ChatSidebar({
                       onClick={cancelDelete}
                       className="rounded-md bg-secondary px-3 py-1.5 text-xs font-medium transition-colors hover:bg-accent"
                     >
-                      Cancel
+                      {t("Cancel")}
                     </button>
                     <button
                       type="button"
                       onClick={confirmDelete}
                       className="rounded-md bg-destructive px-3 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90"
                     >
-                      Delete
+                      {t("Delete")}
                     </button>
                   </div>
                 </div>

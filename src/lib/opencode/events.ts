@@ -1,5 +1,6 @@
 import type { OpenCodeEvent } from "@opencode/client";
 
+import { t } from "@/lib/i18n";
 import {
   assistantInfo,
   textPartId,
@@ -15,10 +16,11 @@ import type { AssistantMessage, Event, EventGoalChanged, Part, Session, ToolPart
 
 type Translated = Event;
 
-const abortedError = {
-  name: "MessageAbortedError",
-  data: { message: "The response was stopped before it finished." },
-} as Extract<Event, { type: "session.error" }>["properties"]["error"];
+const abortedError = () =>
+  ({
+    name: "MessageAbortedError",
+    data: { message: t("The response was stopped before it finished.") },
+  }) as Extract<Event, { type: "session.error" }>["properties"]["error"];
 
 /**
  * Rebuilds the message-and-part event stream the app consumes from OpenCode 2's events, which
@@ -166,7 +168,7 @@ export class EventTranslator {
         return [
           {
             type: "session.error",
-            properties: { sessionID: event.data.sessionID, error: abortedError },
+            properties: { sessionID: event.data.sessionID, error: abortedError() },
           },
           ...this.settle(event.data.sessionID),
         ];

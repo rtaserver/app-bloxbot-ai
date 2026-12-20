@@ -57,6 +57,7 @@ import {
   renamedId,
   siblingPath,
 } from "@/lib/explorer";
+import { type MessageKey, t } from "@/lib/i18n";
 import { notify } from "@/lib/notifications";
 import {
   explorerPlaceKey,
@@ -69,7 +70,7 @@ import { placeName, useStudioTargetOptional } from "@/providers/StudioTargetProv
 const ROW_HEIGHT = 28;
 // How long a row that was scrolled to gets to show up before focus stops waiting for it.
 const FOCUS_ROW_FRAMES = 10;
-const EDIT_DONE: Record<string, string> = {
+const EDIT_DONE: Partial<Record<ExplorerEdit["action"], MessageKey>> = {
   rename: "Renamed",
   duplicate: "Duplicated",
   delete: "Deleted",
@@ -185,7 +186,7 @@ const TreeRow = memo(function TreeRow({
     >
       <button
         type="button"
-        aria-label={`${isExpanded ? "Collapse" : "Expand"} ${node.name}`}
+        aria-label={t(isExpanded ? "Collapse {name}" : "Expand {name}", { name: node.name })}
         aria-hidden="true"
         tabIndex={-1}
         disabled={!canExpand}
@@ -205,7 +206,7 @@ const TreeRow = memo(function TreeRow({
         {isRenaming ? (
           <InlineEdit
             value={node.name}
-            label={`Rename ${node.name}`}
+            label={t("Rename {name}", { name: node.name })}
             maxLength={100}
             className="flex-1 text-sm"
             onDone={(name) => onRenamed(node, name)}
@@ -248,7 +249,7 @@ function movedPath(path: string, from: string, to: string): string {
   return path.startsWith(`${from}.`) ? `${to}${path.slice(from.length)}` : path;
 }
 
-const EDIT_VERBS: Record<ExplorerEdit["action"], string> = {
+const EDIT_VERBS: Record<ExplorerEdit["action"], MessageKey> = {
   rename: "rename",
   duplicate: "duplicate",
   delete: "delete",
@@ -261,16 +262,18 @@ const EDIT_VERBS: Record<ExplorerEdit["action"], string> = {
 
 function editErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
-  if (message.includes("Stop the playtest first")) return "Stop the playtest first.";
+  if (message.includes("Stop the playtest first")) return t("Stop the playtest first.");
   if (message.includes("That value doesn't fit this field")) {
-    return "That value doesn't fit this field.";
+    return t("That value doesn't fit this field.");
   }
   if (message.includes("BloxBot can't edit this kind of value")) {
-    return "BloxBot can't edit this kind of value yet.";
+    return t("BloxBot can't edit this kind of value yet.");
   }
-  if (message.includes("This attribute already exists")) return "This attribute already exists.";
-  if (!/Found \d+ objects at this path/.test(message)) return "Studio didn't allow this.";
-  return "The place has changed since this was read, so nothing was edited. Try again in a moment.";
+  if (message.includes("This attribute already exists")) return t("This attribute already exists.");
+  if (!/Found \d+ objects at this path/.test(message)) return t("Studio didn't allow this.");
+  return t(
+    "The place has changed since this was read, so nothing was edited. Try again in a moment.",
+  );
 }
 
 export default function Explorer({ collapsed, sessionBusy, onToggle }: ExplorerProps) {
@@ -455,9 +458,9 @@ export default function Explorer({ collapsed, sessionBusy, onToggle }: ExplorerP
   const copyPath = async (node: ExplorerNode) => {
     try {
       await navigator.clipboard.writeText(node.path);
-      notify.success("Path copied");
+      notify.success(t("Path copied"));
     } catch {
-      notify.error("Couldn't copy the path");
+      notify.error(t("Couldn't copy the path"));
     }
   };
 
@@ -483,7 +486,10 @@ export default function Explorer({ collapsed, sessionBusy, onToggle }: ExplorerP
         if (selectionPlaceRef.current === startedIn) onDone(name);
         // What it's called now, except for a delete, where the old name is all there is.
         setEditNote(
-          `${EDIT_DONE[edit.action] ?? "Changed"} ${edit.action === "delete" ? node.name : name}.`,
+          t("{done} {name}.", {
+            done: t(EDIT_DONE[edit.action] ?? "Changed"),
+            name: edit.action === "delete" ? node.name : name,
+          }),
         );
         requestSync({ force: true });
       } catch (error) {
@@ -492,9 +498,10 @@ export default function Explorer({ collapsed, sessionBusy, onToggle }: ExplorerP
           "object_edit_failed",
           errorAnalyticsProperties("explorer", edit.action, error),
         );
-        notify.error(`Couldn't ${EDIT_VERBS[edit.action]} ${node.name}`, {
-          description: editErrorMessage(error),
-        });
+        notify.error(
+          t("Couldn't {verb} {name}", { verb: t(EDIT_VERBS[edit.action]), name: node.name }),
+          { description: editErrorMessage(error) },
+        );
       }
     },
     [studioId, requestSync],
@@ -553,23 +560,32 @@ export default function Explorer({ collapsed, sessionBusy, onToggle }: ExplorerP
   };
 
   const waitingNotice = waiting
-    ? ((waitingLong ? EXPLORER_LONG_WAIT_NOTICES[waiting] : undefined) ??
-      EXPLORER_WAIT_NOTICES[waiting])
+    ? t(
+        (waitingLong ? EXPLORER_LONG_WAIT_NOTICES[waiting] : undefined) ??
+          EXPLORER_WAIT_NOTICES[waiting],
+      )
     : null;
   const placeClosed = !studioId && studioTarget?.missing && studioTarget.status !== "loading";
   const noMatches = !!tree && !!query && rows.length === 0;
   const statusNotice = placeClosed
     ? // Studios listed before a failed check can't say the place is closed.
       studioTarget.status === "error" || studioTarget.discoveryFailed
-      ? "Couldn't reach Studio."
+      ? t("Couldn't reach Studio.")
       : (studioTarget.twins ?? 0) > 1
-        ? `${studioTarget.twins} places named ${placeName(studioTarget.missing?.label ?? "")} are open. Choose one in the Studio picker.`
+        ? t("{count} places named {name} are open. Choose one in the Studio picker.", {
+            count: studioTarget.twins ?? 0,
+            name: placeName(studioTarget.missing?.label ?? ""),
+          })
         : studioTarget.nameMatch
-          ? `Is the open ${placeName(studioTarget.nameMatch.label)} this chat's place?`
-          : `${placeName(studioTarget.missing?.label ?? "")} isn't open. Reopen it to see its objects.`
+          ? t("Is the open {name} this chat's place?", {
+              name: placeName(studioTarget.nameMatch.label),
+            })
+          : t("{name} isn't open. Reopen it to see its objects.", {
+              name: placeName(studioTarget.missing?.label ?? ""),
+            })
     : (waitingNotice ??
       (syncError
-        ? "Explorer couldn’t load this place. If it keeps failing, restart Studio."
+        ? t("Explorer couldn’t load this place. If it keeps failing, restart Studio.")
         : null));
   // Coming back from a notice is news too, and whatever had focus in it has gone.
   const [recovered, setRecovered] = useState(false);
@@ -728,7 +744,7 @@ export default function Explorer({ collapsed, sessionBusy, onToggle }: ExplorerP
       aria-busy={syncing}
       className="shrink-0 underline underline-offset-2 hover:text-foreground aria-busy:opacity-60"
     >
-      {syncing ? "Checking…" : "Check now"}
+      {syncing ? t("Checking…") : t("Check now")}
     </button>
   );
 
@@ -739,7 +755,7 @@ export default function Explorer({ collapsed, sessionBusy, onToggle }: ExplorerP
           type="button"
           onClick={onToggle}
           className="rounded-md p-2 text-muted-foreground hover:bg-accent hover:text-foreground"
-          title="Open Explorer"
+          title={t("Open Explorer")}
         >
           <Boxes size={15} />
         </button>
@@ -750,12 +766,12 @@ export default function Explorer({ collapsed, sessionBusy, onToggle }: ExplorerP
   return (
     <aside className="flex w-72 shrink-0 flex-col bg-sidebar">
       <header className="flex h-11 shrink-0 items-center justify-between px-3">
-        <h2 className="text-sm font-medium text-muted-foreground">Explorer</h2>
+        <h2 className="text-sm font-medium text-muted-foreground">{t("Explorer")}</h2>
         <button
           type="button"
           onClick={onToggle}
           className="flex h-6 w-6 items-center justify-center rounded text-sm text-muted-foreground hover:bg-accent hover:text-foreground"
-          aria-label="Close explorer"
+          aria-label={t("Close explorer")}
         >
           ×
         </button>
@@ -770,8 +786,8 @@ export default function Explorer({ collapsed, sessionBusy, onToggle }: ExplorerP
               ref={searchRef}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search instances"
-              aria-label="Search Explorer"
+              placeholder={t("Search instances")}
+              aria-label={t("Search Explorer")}
               className="min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground"
             />
           </div>
@@ -782,8 +798,9 @@ export default function Explorer({ collapsed, sessionBusy, onToggle }: ExplorerP
       <output className="sr-only">
         {statusNotice ??
           (noMatches
-            ? "No matches."
-            : (editNote ?? (tree ? (recovered ? "Explorer is back." : null) : "Loading objects.")))}
+            ? t("No matches.")
+            : (editNote ??
+              (tree ? (recovered ? t("Explorer is back.") : null) : t("Loading objects."))))}
       </output>
       {statusNotice ? (
         <div
@@ -804,13 +821,15 @@ export default function Explorer({ collapsed, sessionBusy, onToggle }: ExplorerP
                   if (!studioTarget.nameMatch) return;
                   void studioTarget.select(studioTarget.nameMatch).then((worked) => {
                     if (worked) {
-                      document.querySelector<HTMLElement>('[aria-label="Message"]')?.focus();
+                      document
+                        .querySelector<HTMLElement>(`[aria-label="${t("Message")}"]`)
+                        ?.focus();
                     }
                   });
                 }}
                 className="shrink-0 underline underline-offset-2 hover:text-foreground"
               >
-                Use it
+                {t("Use it")}
               </button>
             ) : null
           ) : (
@@ -821,7 +840,7 @@ export default function Explorer({ collapsed, sessionBusy, onToggle }: ExplorerP
 
       {truncated ? (
         <div className="shrink-0 border-b px-4 py-2 text-xs text-muted-foreground">
-          This place is too large to list in full, so some objects are missing here.
+          {t("This place is too large to list in full, so some objects are missing here.")}
         </div>
       ) : null}
 
@@ -832,7 +851,7 @@ export default function Explorer({ collapsed, sessionBusy, onToggle }: ExplorerP
         }}
         className={`min-h-0 flex-1 overflow-y-auto py-1 ${statusNotice && !tree ? "hidden" : ""}`}
         role="tree"
-        aria-label="Instance hierarchy"
+        aria-label={t("Instance hierarchy")}
         onKeyDown={moveThroughTree}
         onFocus={(event) => {
           const id = (event.target as HTMLElement).closest<HTMLElement>("[role=treeitem]")?.dataset
@@ -865,7 +884,7 @@ export default function Explorer({ collapsed, sessionBusy, onToggle }: ExplorerP
         {!tree && !statusNotice ? <ExplorerLoading /> : null}
         {noMatches ? (
           <p aria-hidden="true" className="px-4 py-2 text-xs text-muted-foreground">
-            No matches.
+            {t("No matches.")}
           </p>
         ) : null}
         <div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
@@ -883,7 +902,7 @@ export default function Explorer({ collapsed, sessionBusy, onToggle }: ExplorerP
                     transform: `translateY(${item.start}px)`,
                   }}
                 >
-                  Loading...
+                  {t("Loading...")}
                 </div>
               );
             }
@@ -924,7 +943,7 @@ export default function Explorer({ collapsed, sessionBusy, onToggle }: ExplorerP
         />
       ) : tree && !waiting ? (
         <div className="shrink-0 border-t px-3 py-2 text-xs text-muted-foreground">
-          Select an object to see its details, or drag it into your message.
+          {t("Select an object to see its details, or drag it into your message.")}
         </div>
       ) : null}
 
@@ -932,7 +951,7 @@ export default function Explorer({ collapsed, sessionBusy, onToggle }: ExplorerP
         <ContextMenu
           x={menu.x}
           y={menu.y}
-          label={`Actions for ${menu.node.name}`}
+          label={t("Actions for {name}", { name: menu.node.name })}
           onClose={() => setMenu(null)}
         >
           <ContextMenuItem
@@ -942,7 +961,7 @@ export default function Explorer({ collapsed, sessionBusy, onToggle }: ExplorerP
               setMenu(null);
             }}
           >
-            Reference in chat
+            {t("Reference in chat")}
           </ContextMenuItem>
           <ContextMenuItem
             onClick={() => {
@@ -950,7 +969,7 @@ export default function Explorer({ collapsed, sessionBusy, onToggle }: ExplorerP
               setMenu(null);
             }}
           >
-            Copy path
+            {t("Copy path")}
           </ContextMenuItem>
           {canEditObject(menu.node) && !waiting ? (
             <>
@@ -961,7 +980,7 @@ export default function Explorer({ collapsed, sessionBusy, onToggle }: ExplorerP
                   setMenu(null);
                 }}
               >
-                Rename
+                {t("Rename")}
               </ContextMenuItem>
               <ContextMenuItem
                 onClick={() => {
@@ -972,7 +991,7 @@ export default function Explorer({ collapsed, sessionBusy, onToggle }: ExplorerP
                   );
                 }}
               >
-                Duplicate
+                {t("Duplicate")}
               </ContextMenuItem>
               <ContextMenuItem
                 className="text-destructive"
@@ -982,7 +1001,7 @@ export default function Explorer({ collapsed, sessionBusy, onToggle }: ExplorerP
                   setMenu(null);
                 }}
               >
-                Delete
+                {t("Delete")}
               </ContextMenuItem>
             </>
           ) : null}
@@ -1058,17 +1077,21 @@ function DeleteObjectDialog({
         className="animate-scale-in w-full max-w-sm rounded-xl border bg-card p-5 text-card-foreground shadow-2xl"
       >
         <h2 id="delete-object-title" className="text-base font-medium">
-          Delete {node.name}?
+          {t("Delete {name}?", { name: node.name })}
         </h2>
         <p
           id="delete-object-description"
           className="mt-1.5 text-xs leading-relaxed text-muted-foreground"
         >
           {node.pending
-            ? "This removes it and everything inside it from your place."
+            ? t("This removes it and everything inside it from your place.")
             : inside > 0
-              ? `This removes it and the ${inside === 1 ? "object" : `${inside} objects`} inside it from your place.`
-              : "This removes it from your place."}
+              ? inside === 1
+                ? t("This removes it and the object inside it from your place.")
+                : t("This removes it and the {count} objects inside it from your place.", {
+                    count: inside,
+                  })
+              : t("This removes it from your place.")}
         </p>
         <div className="mt-5 flex justify-end gap-2">
           <button
@@ -1077,14 +1100,14 @@ function DeleteObjectDialog({
             onClick={onCancel}
             className="rounded-md bg-secondary px-3 py-1.5 text-xs font-medium transition-colors hover:bg-accent"
           >
-            Cancel
+            {t("Cancel")}
           </button>
           <button
             type="button"
             onClick={onConfirm}
             className="rounded-md bg-destructive px-3 py-1.5 text-xs font-medium text-white transition-opacity hover:opacity-90"
           >
-            Delete
+            {t("Delete")}
           </button>
         </div>
       </div>

@@ -49,6 +49,7 @@ import {
   readableFieldValue,
   shortenNumber,
 } from "@/lib/explorer";
+import { t } from "@/lib/i18n";
 import { notify } from "@/lib/notifications";
 import { useExplorerReference } from "@/providers/ExplorerReferenceProvider";
 
@@ -204,22 +205,24 @@ export function Inspector({
   return (
     <div className="h-[42%] shrink-0 overflow-y-auto border-t bg-card/60">
       <div className="sticky top-0 z-10 flex items-center border-b bg-card/95 px-2 py-1.5 backdrop-blur-sm">
-        <div role="tablist" aria-label="Object details" className="flex flex-1 gap-0.5">
+        <div role="tablist" aria-label={t("Object details")} className="flex flex-1 gap-0.5">
           <InspectorTabButton tab="properties" current={tab} onSelect={setTab}>
-            Properties
+            {t("Properties")}
           </InspectorTabButton>
           <InspectorTabButton tab="attributes" current={tab} onSelect={setTab}>
-            Attributes{attributes.length > 0 ? ` ${attributes.length}` : ""}
+            {t("Attributes")}
+            {attributes.length > 0 ? ` ${attributes.length}` : ""}
           </InspectorTabButton>
           <InspectorTabButton tab="tags" current={tab} onSelect={setTab}>
-            Tags{tags && tags.length > 0 ? ` ${tags.length}` : ""}
+            {t("Tags")}
+            {tags && tags.length > 0 ? ` ${tags.length}` : ""}
           </InspectorTabButton>
         </div>
         {tab === "attributes" && loaded && !loaded.locked ? (
           <button
             type="button"
-            aria-label="Add attribute"
-            title="Add attribute"
+            aria-label={t("Add attribute")}
+            title={t("Add attribute")}
             onClick={() => setAddingAttribute(true)}
             className="flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
           >
@@ -229,8 +232,8 @@ export function Inspector({
         {tab === "tags" && tags ? (
           <button
             type="button"
-            aria-label="Add tag"
-            title="Add tag"
+            aria-label={t("Add tag")}
+            title={t("Add tag")}
             onClick={() => setAddingTag(true)}
             className="flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
           >
@@ -240,14 +243,18 @@ export function Inspector({
       </div>
       {loaded?.locked ? (
         <p className="px-3 pt-2 text-xs text-muted-foreground">
-          Studio only reports the first 20 objects at one path, so this one can't be changed here.
+          {t(
+            "Studio only reports the first 20 objects at one path, so this one can't be changed here.",
+          )}
         </p>
       ) : null}
       {loaded?.limited ? (
         <p className="px-3 pt-2 text-xs text-muted-foreground">
           {loaded.limited === "redo"
-            ? "Studio has something to redo. Tags and some values are hidden to keep it, and return once you've made another change."
-            : "Studio couldn't read everything, so tags and some values are hidden."}
+            ? t(
+                "Studio has something to redo. Tags and some values are hidden to keep it, and return once you've made another change.",
+              )
+            : t("Studio couldn't read everything, so tags and some values are hidden.")}
         </p>
       ) : null}
       {tab === "properties"
@@ -276,7 +283,7 @@ export function Inspector({
         <FieldList fields={attributes} {...fieldListProps} />
       ) : null}
       {tab === "attributes" && loaded && attributes.length === 0 && !addingAttribute ? (
-        <p className="px-3 py-2 text-xs text-muted-foreground">No attributes.</p>
+        <p className="px-3 py-2 text-xs text-muted-foreground">{t("No attributes.")}</p>
       ) : null}
       {tab === "tags" && addingTag && tags ? (
         <AddTagForm
@@ -297,18 +304,18 @@ export function Inspector({
         />
       ) : null}
       {tab === "tags" && tags?.length === 0 && !addingTag ? (
-        <p className="px-3 py-2 text-xs text-muted-foreground">No tags.</p>
+        <p className="px-3 py-2 text-xs text-muted-foreground">{t("No tags.")}</p>
       ) : null}
       {details === "failed" ? (
         <p className="px-3 pb-3 text-xs text-muted-foreground">
-          Couldn't read this object's {tab} from Studio.
+          {t("Couldn't read this object's")} {t(tab)} {t("from Studio.")}
         </p>
       ) : null}
       {menu ? (
         <ContextMenu
           x={menu.x}
           y={menu.y}
-          label={`Actions for ${menu.field.name}`}
+          label={t("Actions for {name}", { name: menu.field.name })}
           onClose={closeMenu}
         >
           <ContextMenuItem
@@ -324,18 +331,18 @@ export function Inspector({
               setMenu(null);
             }}
           >
-            Reference in chat
+            {t("Reference in chat")}
           </ContextMenuItem>
           <ContextMenuItem
             onClick={() => {
               void navigator.clipboard.writeText(readableFieldValue(menu.field)).then(
-                () => notify.success("Value copied"),
-                () => notify.error("Couldn't copy the value"),
+                () => notify.success(t("Value copied")),
+                () => notify.error(t("Couldn't copy the value")),
               );
               setMenu(null);
             }}
           >
-            Copy value
+            {t("Copy value")}
           </ContextMenuItem>
           {canEditValue(menu.field) ? (
             <ContextMenuItem
@@ -344,7 +351,7 @@ export function Inspector({
                 setMenu(null);
               }}
             >
-              Edit value
+              {t("Edit value")}
             </ContextMenuItem>
           ) : null}
           {tab === "tags" ? (
@@ -355,7 +362,7 @@ export function Inspector({
                 setMenu(null);
               }}
             >
-              Remove tag
+              {t("Remove tag")}
             </ContextMenuItem>
           ) : null}
           {tab === "attributes" && !loaded?.locked ? (
@@ -366,7 +373,7 @@ export function Inspector({
                 setMenu(null);
               }}
             >
-              Remove attribute
+              {t("Remove attribute")}
             </ContextMenuItem>
           ) : null}
         </ContextMenu>
@@ -517,7 +524,7 @@ function FieldValue({
     return (
       <ChoicePicker
         {...openProps}
-        label={`Change ${field.name}`}
+        label={t("Change {name}", { name: field.name })}
         current={shown}
         options={fieldOptions(field)}
         onPick={onSet}
@@ -541,7 +548,7 @@ function FieldValue({
     return (
       <InlineEdit
         value={readable}
-        label={`Edit ${field.name}`}
+        label={t("Edit {name}", { name: field.name })}
         multiline={field.value.includes("\n")}
         className="w-full text-xs"
         onDone={(value) =>
@@ -556,11 +563,11 @@ function FieldValue({
       <button
         type="button"
         onClick={onStartEdit}
-        aria-label={`Edit ${field.name}`}
+        aria-label={t("Edit {name}", { name: field.name })}
         title={readable}
         className="min-w-0 cursor-text truncate rounded-sm text-left text-foreground tabular-nums hover:underline hover:decoration-muted-foreground hover:underline-offset-2"
       >
-        {shown === "" ? <span className="text-muted-foreground">Empty</span> : shown}
+        {shown === "" ? <span className="text-muted-foreground">{t("Empty")}</span> : shown}
       </button>
     </span>
   );
@@ -608,7 +615,7 @@ function ChoicePicker({
       </PopoverTrigger>
       <MenuContent align="end" className={`w-52 p-0 ${MENU_SURFACE}`}>
         {options.length > SEARCH_ABOVE ? (
-          <MenuSearch value={search} onChange={setSearch} placeholder="Search..." />
+          <MenuSearch value={search} onChange={setSearch} placeholder={t("Search...")} />
         ) : null}
         <div
           className="app-scrollbar max-h-56 overflow-y-auto p-1"
@@ -632,19 +639,17 @@ function ChoicePicker({
           ))}
           {matching.length > MOST_SHOWN ? (
             <div className="px-2 py-1.5 text-xs text-muted-foreground">
-              Search to see the other {matching.length - MOST_SHOWN}.
+              {t("Search to see the other")} {matching.length - MOST_SHOWN}.
             </div>
           ) : null}
           {matching.length === 0 ? (
-            <div className="px-2 py-1.5 text-xs text-muted-foreground">No matches.</div>
+            <div className="px-2 py-1.5 text-xs text-muted-foreground">{t("No matches.")}</div>
           ) : null}
         </div>
       </MenuContent>
     </Popover>
   );
 }
-
-const NONE_OPTION = "None";
 
 /** Points a property at another object in the place, or at nothing. */
 function ObjectPicker({
@@ -659,18 +664,19 @@ function ObjectPicker({
   onPick: (value: string) => void;
 }) {
   const { objects } = useExplorerReference();
+  const noneLabel = t("None");
   const options = useMemo(
-    () => (open ? [NONE_OPTION, ...objectPaths(objects)] : []),
-    [objects, open],
+    () => (open ? [noneLabel, ...objectPaths(objects)] : []),
+    [objects, open, noneLabel],
   );
   return (
     <ChoicePicker
-      label={`Change ${field.name}`}
-      current={field.value || NONE_OPTION}
+      label={t("Change {name}", { name: field.name })}
+      current={field.value || noneLabel}
       options={options}
       open={open}
       onOpenChange={onOpenChange}
-      onPick={(path) => onPick(path === NONE_OPTION ? "" : path)}
+      onPick={(path) => onPick(path === noneLabel ? "" : path)}
     />
   );
 }
@@ -701,11 +707,11 @@ function FlagsPicker({
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={`Change ${field.name}`}
+          aria-label={t("Change {name}", { name: field.name })}
           title={field.value}
           className={PICKER_TRIGGER}
         >
-          <span className="truncate">{field.value || NONE_OPTION}</span>
+          <span className="truncate">{field.value || t("None")}</span>
           <MenuChevron />
         </button>
       </PopoverTrigger>
@@ -759,9 +765,9 @@ function FontEditor({
       }}
     >
       <label className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-[10px] text-muted-foreground">Family</span>
+        <span className="text-[10px] text-muted-foreground">{t("Family")}</span>
         <input
-          aria-label={`${field.name} family`}
+          aria-label={t("{name} family", { name: field.name })}
           value={familyText}
           onChange={(event) => setFamilyText(event.target.value)}
           onBlur={saveFamily}
@@ -773,13 +779,13 @@ function FontEditor({
       </label>
       <div className="flex items-center justify-between gap-2">
         <ChoicePicker
-          label={`${field.name} weight`}
+          label={t("{name} weight", { name: field.name })}
           current={weight}
           options={FONT_WEIGHTS}
           onPick={(next) => onSave(`${family}, ${next}, ${style}`)}
         />
         <ChoicePicker
-          label={`${field.name} style`}
+          label={t("{name} style", { name: field.name })}
           current={style}
           options={FONT_STYLES}
           onPick={(next) => onSave(`${family}, ${weight}, ${next}`)}
@@ -789,7 +795,7 @@ function FontEditor({
           onClick={onClose}
           className="rounded-md bg-secondary px-2 py-0.5 font-medium hover:bg-accent"
         >
-          Done
+          {t("Done")}
         </button>
       </div>
     </div>
@@ -858,7 +864,7 @@ function ColorPicker({
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={`Change ${field.name}`}
+          aria-label={t("Change {name}", { name: field.name })}
           title={savedHex}
           className={PICKER_TRIGGER}
         >
@@ -885,7 +891,7 @@ function ColorPicker({
         <div className="flex items-center gap-2 text-xs">
           <Swatch color={hex} />
           <input
-            aria-label={`${field.name} hex`}
+            aria-label={t("{name} hex", { name: field.name })}
             value={hexText ?? hex}
             onChange={(event) => {
               const text = event.target.value;
@@ -900,7 +906,7 @@ function ColorPicker({
             <label key={label} className="flex min-w-0 flex-col gap-0.5">
               <span className="text-[10px] text-muted-foreground">{label}</span>
               <input
-                aria-label={`${field.name} ${label}`}
+                aria-label={t("{name} {channel}", { name: field.name, channel: label })}
                 value={bytes[index]}
                 onChange={(event) => setByte(index, event.target.value)}
                 className="w-full min-w-0 rounded-sm bg-background px-1 py-0.5 tabular-nums text-foreground outline-none ring-1 ring-border focus:ring-ring"
@@ -940,7 +946,7 @@ function BrickColorPicker({
       <PopoverTrigger asChild>
         <button
           type="button"
-          aria-label={`Change ${field.name}`}
+          aria-label={t("Change {name}", { name: field.name })}
           title={field.value}
           className={PICKER_TRIGGER}
         >
@@ -950,7 +956,7 @@ function BrickColorPicker({
         </button>
       </PopoverTrigger>
       <MenuContent align="end" className={`w-60 p-0 ${MENU_SURFACE}`}>
-        <MenuSearch value={search} onChange={setSearch} placeholder="Search..." />
+        <MenuSearch value={search} onChange={setSearch} placeholder={t("Search...")} />
         <div
           role="listbox"
           aria-label={field.name}
@@ -1098,8 +1104,8 @@ function TagList({
           </span>
           <button
             type="button"
-            aria-label={`Remove tag ${tag}`}
-            title="Remove tag"
+            aria-label={t("Remove tag {tag}", { tag })}
+            title={t("Remove tag")}
             onClick={() => onRemove(tag)}
             className="flex h-4 w-4 shrink-0 items-center justify-center rounded text-muted-foreground opacity-0 hover:text-foreground focus-visible:opacity-100 group-hover:opacity-100"
           >
@@ -1143,8 +1149,8 @@ function AddTagForm({
       <div className="flex items-center gap-1.5">
         <input
           autoFocus
-          aria-label="Tag name"
-          placeholder="Tag name"
+          aria-label={t("Tag name")}
+          placeholder={t("Tag name")}
           value={name}
           maxLength={256}
           onChange={(event) => setName(event.target.value)}
@@ -1155,7 +1161,7 @@ function AddTagForm({
           disabled={!ready}
           className="rounded-md bg-foreground px-2 py-1 font-medium text-background hover:opacity-90 disabled:opacity-50"
         >
-          Add
+          {t("Add")}
         </button>
       </div>
       {suggestions.length > 0 ? (
@@ -1192,9 +1198,9 @@ function AddAttributeForm({
   const problem = !trimmed
     ? null
     : !isAttributeName(trimmed)
-      ? "Use letters, numbers and underscores, without starting with RBX."
+      ? t("Use letters, numbers and underscores, without starting with RBX.")
       : taken.includes(trimmed)
-        ? "This object already has that attribute."
+        ? t("This object already has that attribute.")
         : null;
   const ready = Boolean(trimmed) && !problem;
   return (
@@ -1211,8 +1217,8 @@ function AddAttributeForm({
       <div className="flex items-center gap-1.5">
         <input
           autoFocus
-          aria-label="Attribute name"
-          placeholder="Name"
+          aria-label={t("Attribute name")}
+          placeholder={t("Name")}
           value={name}
           maxLength={100}
           onChange={(event) => setName(event.target.value)}
@@ -1222,7 +1228,7 @@ function AddAttributeForm({
           <PopoverTrigger asChild>
             <button
               type="button"
-              aria-label="Attribute type"
+              aria-label={t("Attribute type")}
               className="flex shrink-0 items-center gap-1 rounded-sm px-1.5 py-1 text-foreground ring-1 ring-border hover:bg-accent"
             >
               {type}
@@ -1256,14 +1262,14 @@ function AddAttributeForm({
           onClick={onCancel}
           className="rounded-md bg-secondary px-2 py-1 font-medium hover:bg-accent"
         >
-          Cancel
+          {t("Cancel")}
         </button>
         <button
           type="submit"
           disabled={!ready}
           className="rounded-md bg-foreground px-2 py-1 font-medium text-background hover:opacity-90 disabled:opacity-50"
         >
-          Add
+          {t("Add")}
         </button>
       </div>
     </form>

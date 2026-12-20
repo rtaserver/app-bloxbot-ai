@@ -15,6 +15,7 @@ import {
   setDetailedAnalyticsEnabled as setDetailedAnalyticsCollection,
 } from "@/lib/analytics";
 import { type AppConfig, loadConfig, patchConfig } from "@/lib/config";
+import { setLanguage, t } from "@/lib/i18n";
 import { goneReason, modelName, replacementModel } from "@/lib/modelChoice";
 import { notify, setNotificationPreferences } from "@/lib/notifications";
 import { qk } from "@/lib/queryKeys";
@@ -130,6 +131,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
   // Initialize from config data when it arrives and notify once about opt-out metrics.
   useEffect(() => {
     if (!configData) return;
+    setLanguage(configData.language);
     setHiddenModels(new Set(configData.hiddenModels));
     unavailableRef.current = new Set(configData.unavailableModels ?? []);
     setUnavailableModels(unavailableRef.current);
@@ -148,19 +150,20 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       setDetailedAnalyticsEnabledState(enabled);
       setDetailedAnalyticsCollection(enabled);
       if (enabled) {
-        notify.message("BloxBot shares AI usage data", {
+        notify.message(t("BloxBot shares AI usage data"), {
           name: "analytics_notice",
           id: "analytics-optout-notice",
           className: "card-toast",
-          description:
+          description: t(
             "Your chats and tool activity help improve BloxBot. Details in Settings → Privacy.",
+          ),
           duration: Number.POSITIVE_INFINITY,
           action: {
-            label: "Got it",
+            label: t("Got it"),
             onClick: () => {},
           },
           cancel: {
-            label: "Disable",
+            label: t("Disable"),
             onClick: () => setDetailedAnalyticsEnabled(false),
           },
         });
@@ -211,10 +214,12 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       const name = modelName(providerList, current);
       notify.message(
         gone === "retired"
-          ? `${name} is no longer available`
-          : `${name} isn't offered in your region`,
+          ? t("{name} is no longer available", { name })
+          : t("{name} isn't offered in your region", { name }),
         {
-          description: `This chat now uses ${next?.name ?? "the default model"}.`,
+          description: t("This chat now uses {model}.", {
+            model: next?.name ?? t("the default model"),
+          }),
         },
       );
       return;

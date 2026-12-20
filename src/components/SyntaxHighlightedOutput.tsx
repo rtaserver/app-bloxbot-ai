@@ -4,6 +4,8 @@ import githubDark from "@shikijs/themes/github-dark";
 import githubLight from "@shikijs/themes/github-light";
 import { type CSSProperties, useEffect, useState } from "react";
 
+import { t } from "@/lib/i18n";
+
 interface HighlightedToken {
   content: string;
   light?: string;
@@ -18,7 +20,11 @@ function hiddenLinesMarker(sourceLines: string[]) {
   const hiddenCount = sourceLines.length - 6;
   const tailLine = sourceLines[sourceLines.length - 3] ?? "";
   const indentation = tailLine.match(/^\s*/)?.[0].length ?? 0;
-  return `${" ".repeat(indentation)}[… ${hiddenCount} hidden ${hiddenCount === 1 ? "line" : "lines"}]`;
+  const hidden =
+    hiddenCount === 1
+      ? t("[… {count} hidden line]", { count: hiddenCount })
+      : t("[… {count} hidden lines]", { count: hiddenCount });
+  return `${" ".repeat(indentation)}${hidden}`;
 }
 
 function collapsedTextPreview(code: string) {

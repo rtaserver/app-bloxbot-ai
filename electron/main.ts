@@ -36,6 +36,7 @@ import {
   ModelUploadResult,
 } from "../src/types/desktop";
 import { CustomProviderInputSchema } from "../src/lib/customProvider";
+import { setLanguage, t } from "../src/lib/i18n/messages";
 import {
   ExplorerDetailsRequestSchema,
   ExplorerEditSchema,
@@ -189,13 +190,18 @@ function parseExternalUrl(rawUrl: string) {
   return Effect.try({
     try: () => new URL(rawUrl),
     catch: (cause) =>
-      new DesktopMainError({ message: "Only web, email and local file links can be opened", cause }),
+      new DesktopMainError({
+        message: t("Only web, email and local file links can be opened"),
+        cause,
+      }),
   }).pipe(
     Effect.flatMap((url) =>
       isOpenableUrl(url)
         ? Effect.succeed(url)
         : Effect.fail(
-            new DesktopMainError({ message: "Only web, email and local file links can be opened" }),
+            new DesktopMainError({
+              message: t("Only web, email and local file links can be opened"),
+            }),
           ),
     ),
   );
@@ -215,7 +221,7 @@ function openLink(url: URL) {
       }
       await shell.openExternal(url.href);
     },
-    catch: (cause) => new DesktopMainError({ message: "Failed to open URL", cause }),
+    catch: (cause) => new DesktopMainError({ message: t("Failed to open URL"), cause }),
   });
 }
 
@@ -245,6 +251,8 @@ const loadConfig = Effect.gen(function* () {
   }).pipe(
     Effect.tapError((error) => Effect.logWarning(error.message, error.cause)),
     Effect.catchAll(() => Effect.succeed(defaultConfig)),
+    // Messages this process writes use the same language as the app's UI.
+    Effect.tap((config) => Effect.sync(() => setLanguage(config.language))),
   );
 });
 
@@ -252,7 +260,8 @@ function patchConfig(input: unknown) {
   return Effect.gen(function* () {
     const patch = yield* Schema.decodeUnknown(AppConfigPatchSchema)(input).pipe(
       Effect.mapError(
-        (cause) => new DesktopMainError({ message: "App configuration patch is invalid", cause }),
+        (cause) =>
+          new DesktopMainError({ message: t("App configuration patch is invalid"), cause }),
       ),
     );
     const current = yield* loadConfig;
@@ -270,8 +279,10 @@ function patchConfig(input: unknown) {
         }
       },
       catch: (cause) =>
-        new DesktopMainError({ message: "Failed to write app configuration", cause }),
+        new DesktopMainError({ message: t("Failed to write app configuration"), cause }),
     });
+    // Later main-process messages, this one included, follow the new choice right away.
+    yield* Effect.sync(() => setLanguage(next.language));
   }).pipe(configMutex.withPermits(1));
 }
 
@@ -303,7 +314,7 @@ const queryStudio = <A>(query: (callTool: CallStudioTool) => Promise<A>) =>
         try: () => query((name, args, options) => Effect.runPromise(broker.callTool(name, args, options))),
         catch: (cause) =>
           new DesktopMainError({
-            message: cause instanceof Error ? cause.message : "Studio didn't answer",
+            message: cause instanceof Error ? cause.message : t("Studio didn't answer"),
             cause,
           }),
       });
@@ -344,7 +355,7 @@ const registerIpcHandlers = Effect.sync(() => {
       Effect.gen(function* () {
         const systemPrompt = yield* Schema.decodeUnknown(Schema.NullOr(Schema.String))(input).pipe(
           Effect.mapError(
-            (cause) => new DesktopMainError({ message: "System prompt is invalid", cause }),
+            (cause) => new DesktopMainError({ message: t("System prompt is invalid"), cause }),
           ),
         );
         yield* configWrites.withPermits(1)(
@@ -359,7 +370,7 @@ const registerIpcHandlers = Effect.sync(() => {
                   withSystemPrompt(await readFile(configFile, "utf8"), systemPrompt),
                 ),
               catch: (cause) =>
-                new DesktopMainError({ message: "Failed to apply the system prompt", cause }),
+                new DesktopMainError({ message: t("Failed to apply the system prompt"), cause }),
             });
           }),
         );
@@ -371,7 +382,7 @@ const registerIpcHandlers = Effect.sync(() => {
       Effect.gen(function* () {
         const providerID = yield* Schema.decodeUnknown(Schema.String)(input).pipe(
           Effect.mapError(
-            (cause) => new DesktopMainError({ message: "Provider ID is invalid", cause }),
+            (cause) => new DesktopMainError({ message: t("Provider ID is invalid"), cause }),
           ),
         );
         return yield* configWrites.withPermits(1)(
@@ -382,7 +393,7 @@ const registerIpcHandlers = Effect.sync(() => {
                 providerID,
               ),
             catch: (cause) =>
-              new DesktopMainError({ message: "Failed to read the provider base URL", cause }),
+              new DesktopMainError({ message: t("Failed to read the provider base URL"), cause }),
           }),
         );
       }),
@@ -398,14 +409,14 @@ const registerIpcHandlers = Effect.sync(() => {
           }),
         )({ providerID, baseURL }).pipe(
           Effect.mapError(
-            (cause) => new DesktopMainError({ message: "Provider base URL is invalid", cause }),
+            (cause) => new DesktopMainError({ message: t("Provider base URL is invalid"), cause }),
           ),
         );
         yield* Effect.try({
           try: () => withProviderBaseUrl("{}", input.providerID, input.baseURL),
           catch: (cause) =>
             new DesktopMainError({
-              message: cause instanceof Error ? cause.message : "Provider base URL is invalid",
+              message: cause instanceof Error ? cause.message : t("Provider base URL is invalid"),
               cause,
             }),
         });
@@ -424,7 +435,7 @@ const registerIpcHandlers = Effect.sync(() => {
             },
             catch: (cause) =>
               new DesktopMainError({
-                message: "Failed to save the provider base URL",
+                message: t("Failed to save the provider base URL"),
                 cause,
               }),
           }),
@@ -440,7 +451,7 @@ const registerIpcHandlers = Effect.sync(() => {
           catch: (cause) =>
             new DesktopMainError({
               message:
-                cause instanceof Error ? cause.message : "Failed to read custom providers",
+                cause instanceof Error ? cause.message : t("Failed to read custom providers"),
               cause,
             }),
         }),
@@ -452,7 +463,7 @@ const registerIpcHandlers = Effect.sync(() => {
       Effect.gen(function* () {
         const decoded = yield* Schema.decodeUnknown(CustomProviderInputSchema)(input).pipe(
           Effect.mapError(
-            (cause) => new DesktopMainError({ message: "Custom provider is invalid", cause }),
+            (cause) => new DesktopMainError({ message: t("Custom provider is invalid"), cause }),
           ),
         );
         return yield* configWrites.withPermits(1)(
@@ -466,7 +477,7 @@ const registerIpcHandlers = Effect.sync(() => {
             catch: (cause) =>
               new DesktopMainError({
                 message:
-                  cause instanceof Error ? cause.message : "Failed to save the custom provider",
+                  cause instanceof Error ? cause.message : t("Failed to save the custom provider"),
                 cause,
               }),
           }),
@@ -479,7 +490,7 @@ const registerIpcHandlers = Effect.sync(() => {
       Effect.gen(function* () {
         const providerID = yield* Schema.decodeUnknown(Schema.String)(input).pipe(
           Effect.mapError(
-            (cause) => new DesktopMainError({ message: "Provider ID is invalid", cause }),
+            (cause) => new DesktopMainError({ message: t("Provider ID is invalid"), cause }),
           ),
         );
         yield* configWrites.withPermits(1)(
@@ -492,7 +503,7 @@ const registerIpcHandlers = Effect.sync(() => {
             catch: (cause) =>
               new DesktopMainError({
                 message:
-                  cause instanceof Error ? cause.message : "Failed to remove the custom provider",
+                  cause instanceof Error ? cause.message : t("Failed to remove the custom provider"),
                 cause,
               }),
           }),
@@ -566,13 +577,13 @@ const registerIpcHandlers = Effect.sync(() => {
     runMain(
       Schema.decodeUnknown(SystemNotificationSchema)(input).pipe(
         Effect.mapError(
-          (cause) => new DesktopMainError({ message: "System notification is invalid", cause }),
+          (cause) => new DesktopMainError({ message: t("System notification is invalid"), cause }),
         ),
         Effect.flatMap((notification) =>
           Effect.tryPromise({
             try: () => showSystemNotification(notification),
             catch: (cause) =>
-              new DesktopMainError({ message: "Failed to show a system notification", cause }),
+              new DesktopMainError({ message: t("Failed to show a system notification"), cause }),
           }),
         ),
       ),
@@ -585,7 +596,7 @@ const registerIpcHandlers = Effect.sync(() => {
         const result = yield* Effect.tryPromise({
           try: () => autoUpdater.checkForUpdates(),
           catch: (cause) =>
-            new DesktopMainError({ message: "Failed to check for updates", cause }),
+            new DesktopMainError({ message: t("Failed to check for updates"), cause }),
         });
         if (!result) return null;
         const body =
@@ -599,13 +610,13 @@ const registerIpcHandlers = Effect.sync(() => {
       Effect.gen(function* () {
         if (!app.isPackaged) {
           return yield* Effect.fail(
-            new DesktopMainError({ message: "Updates are only available in packaged builds" }),
+            new DesktopMainError({ message: t("Updates are only available in packaged builds") }),
           );
         }
         yield* Effect.tryPromise({
           try: () => autoUpdater.downloadUpdate(),
           catch: (cause) =>
-            new DesktopMainError({ message: "Failed to download the update", cause }),
+            new DesktopMainError({ message: t("Failed to download the update"), cause }),
         });
         yield* Effect.sync(() => autoUpdater.quitAndInstall());
       }),
@@ -627,7 +638,7 @@ const registerIpcHandlers = Effect.sync(() => {
             );
           },
           catch: (cause) =>
-            new DesktopMainError({ message: "Failed to apply Blender's settings", cause }),
+            new DesktopMainError({ message: t("Failed to apply Blender's settings"), cause }),
         });
       }),
     );
@@ -675,7 +686,7 @@ const registerIpcHandlers = Effect.sync(() => {
     runMain(
       Effect.tryPromise({
         try: () => openBlender(blenderToolsRoot()),
-        catch: (cause) => new DesktopMainError({ message: "Couldn't open Blender", cause }),
+        catch: (cause) => new DesktopMainError({ message: t("Couldn't open Blender"), cause }),
       }),
     ),
   );
@@ -684,7 +695,7 @@ const registerIpcHandlers = Effect.sync(() => {
       Effect.gen(function* () {
         const state = yield* Effect.promise(() => getBlenderToolsState(blenderToolsRoot()));
         if (state.state === "ready" && state.running) {
-          return yield* Effect.fail(new DesktopMainError({ message: "Close Blender first" }));
+          return yield* Effect.fail(new DesktopMainError({ message: t("Close Blender first") }));
         }
         yield* applyBlenderToConfig(null);
         yield* Effect.tryPromise({
@@ -715,7 +726,7 @@ const registerIpcHandlers = Effect.sync(() => {
       getUploadAccess(callTool, typeof studioKey === "string" ? studioKey : null, folder),
     ).catch(() => ({ state: "no_studio" as const, readOn: false, writeOn: false }));
     // Failing keeps the last answer on screen, and the checklist asks again on its next check.
-    if (details.state === "rate_limited") throw new Error("Roblox asked BloxBot to slow down");
+    if (details.state === "rate_limited") throw new Error(t("Roblox asked BloxBot to slow down"));
     return { ...details, state: details.state, folder, folderUrl: pathToFileURL(folder).href };
   });
   ipcMain.handle(channels.readModelFile, async (_event, url: unknown) => {

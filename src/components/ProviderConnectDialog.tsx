@@ -10,6 +10,7 @@ import {
 import { useSetApiKey } from "@/hooks/mutations/useSetApiKey";
 import { useAuthMethods, useConnectedProviders } from "@/hooks/useProviders";
 import { desktop } from "@/lib/desktop";
+import { t } from "@/lib/i18n";
 import { OPENCODE_GO } from "@/lib/opencodeGo";
 import {
   type AuthMethodOption,
@@ -116,7 +117,7 @@ function ProviderConnectDialog({ provider, onClose, onConnected }: ProviderConne
       .catch((err) => {
         if (active) {
           setError({
-            message: authErrorMessage(err) ?? "Couldn't read the saved API base URL.",
+            message: authErrorMessage(err) ?? t("Couldn't read the saved API base URL."),
           });
         }
       })
@@ -229,14 +230,14 @@ function ProviderConnectDialog({ provider, onClose, onConnected }: ProviderConne
       if (abandoned()) return;
       captureProviderConnectFailure(provider.id, "oauth_start", err, option.label);
       backToMethods({
-        message: authErrorMessage(err) ?? `Couldn't start “${option.title}”.`,
+        message: authErrorMessage(err) ?? t("Couldn't start “{title}”.", { title: option.title }),
         ...oauthRecovery(provider.id, option, options),
       });
       return;
     }
     if (abandoned()) return;
     if (!authResult) {
-      backToMethods({ message: `Couldn't start “${option.title}”.` });
+      backToMethods({ message: t("Couldn't start “{title}”.", { title: option.title }) });
       return;
     }
     // OpenCode can't open a browser itself, so open the sign-in page here, and
@@ -261,7 +262,7 @@ function ProviderConnectDialog({ provider, onClose, onConnected }: ProviderConne
       if (!success) {
         captureProviderConnectFailure(provider.id, "oauth_complete", "rejected", option.label);
         backToMethods({
-          message: `${provider.name} didn't accept the sign-in.`,
+          message: t("{name} didn't accept the sign-in.", { name: provider.name }),
           ...oauthRecovery(provider.id, option, options),
         });
       } else if (alreadyConnected) {
@@ -273,7 +274,7 @@ function ProviderConnectDialog({ provider, onClose, onConnected }: ProviderConne
       if (abandoned()) return;
       captureProviderConnectFailure(provider.id, "oauth_complete", err, option.label);
       backToMethods({
-        message: authErrorMessage(err) ?? "Sign-in timed out or was cancelled.",
+        message: authErrorMessage(err) ?? t("Sign-in timed out or was cancelled."),
         ...oauthRecovery(provider.id, option, options),
       });
     }
@@ -296,15 +297,15 @@ function ProviderConnectDialog({ provider, onClose, onConnected }: ProviderConne
           "rejected",
           state.option.label,
         );
-        setError({ message: "That code didn't work. Copy it again and paste the whole code." });
+        setError({ message: t("That code didn't work. Copy it again and paste the whole code.") });
       } else if (alreadyConnected) {
         finish();
       }
     } catch (err) {
       captureProviderConnectFailure(provider.id, "oauth_complete", err, state.option.label);
       setError({
-        message: authErrorMessage(err) ?? "That code didn't work.",
-        hint: "Codes expire quickly. Start the sign-in again to get a new one.",
+        message: authErrorMessage(err) ?? t("That code didn't work."),
+        hint: t("Codes expire quickly. Start the sign-in again to get a new one."),
       });
     } finally {
       setSaving(false);
@@ -325,7 +326,7 @@ function ProviderConnectDialog({ provider, onClose, onConnected }: ProviderConne
       if (alreadyConnected) finish();
     } catch (err) {
       captureProviderConnectFailure(provider.id, "api_key", err);
-      setError({ message: authErrorMessage(err) ?? "Couldn't save the API key. Try again." });
+      setError({ message: authErrorMessage(err) ?? t("Couldn't save the API key. Try again.") });
     } finally {
       setSaving(false);
     }
@@ -363,20 +364,20 @@ function ProviderConnectDialog({ provider, onClose, onConnected }: ProviderConne
               <button
                 onClick={() => backToMethods()}
                 className="-ml-1.5 flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                title="Back to ways to connect"
+                title={t("Back to ways to connect")}
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
               </button>
             )}
             <ProviderLogo providerId={provider.id} className="mr-1.5" />
             <h5 id="provider-connect-title" className="truncate text-sm font-medium">
-              Connect {provider.name}
+              {t("Connect")} {provider.name}
             </h5>
           </div>
           <button
             onClick={close}
             className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-            title="Close"
+            title={t("Close")}
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -473,7 +474,7 @@ function ProviderConnectDialog({ provider, onClose, onConnected }: ProviderConne
               type="submit"
               className="h-8 w-full rounded bg-foreground text-xs font-medium text-background"
             >
-              Continue
+              {t("Continue")}
             </button>
           </form>
         )}
@@ -483,7 +484,7 @@ function ProviderConnectDialog({ provider, onClose, onConnected }: ProviderConne
             {!state.method && (
               <div className="flex items-center justify-center gap-2 py-4 text-xs text-muted-foreground">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Starting sign-in…
+                {t("Starting sign-in…")}
               </div>
             )}
 
@@ -498,13 +499,15 @@ function ProviderConnectDialog({ provider, onClose, onConnected }: ProviderConne
               ) : (
                 <div className="space-y-3">
                   <p className="text-xs leading-relaxed text-muted-foreground">
-                    Finish signing in in your browser. This window updates when you're done.
+                    {t("Finish signing in in your browser. This window updates when you're done.")}
                   </p>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    Waiting for {provider.name}…
+                    {t("Waiting for")} {provider.name}…
                   </div>
-                  {state.url && <ReopenLink url={state.url} label="Open the sign-in page again" />}
+                  {state.url && (
+                    <ReopenLink url={state.url} label={t("Open the sign-in page again")} />
+                  )}
                 </div>
               ))}
 
@@ -512,14 +515,14 @@ function ProviderConnectDialog({ provider, onClose, onConnected }: ProviderConne
               <div className="space-y-2">
                 <p className="text-xs leading-relaxed text-muted-foreground">
                   {state.instructions ||
-                    "Sign in in your browser, then paste the code it gives you."}
+                    t("Sign in in your browser, then paste the code it gives you.")}
                 </p>
                 <div className="flex gap-2">
                   <input
                     type="text"
                     value={oauthCodeInput}
                     onChange={(e) => setOauthCodeInput(e.target.value)}
-                    placeholder="Paste authorization code..."
+                    placeholder={t("Paste authorization code...")}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" && oauthCodeInput.trim() && !saving) {
                         e.preventDefault();
@@ -534,10 +537,12 @@ function ProviderConnectDialog({ provider, onClose, onConnected }: ProviderConne
                     disabled={saving || !oauthCodeInput.trim()}
                     className="h-8 rounded bg-foreground px-3 text-xs font-medium text-background transition-opacity disabled:opacity-40"
                   >
-                    {saving ? "..." : "Submit"}
+                    {saving ? "..." : t("Submit")}
                   </button>
                 </div>
-                {state.url && <ReopenLink url={state.url} label="Open the sign-in page again" />}
+                {state.url && (
+                  <ReopenLink url={state.url} label={t("Open the sign-in page again")} />
+                )}
               </div>
             )}
 
@@ -546,7 +551,7 @@ function ProviderConnectDialog({ provider, onClose, onConnected }: ProviderConne
                 onClick={() => backToMethods()}
                 className="block text-xs text-muted-foreground transition-colors hover:text-foreground"
               >
-                Stuck? Use a different way to connect
+                {t("Stuck? Use a different way to connect")}
               </button>
             )}
           </div>
@@ -555,22 +560,23 @@ function ProviderConnectDialog({ provider, onClose, onConnected }: ProviderConne
         {state.step === "external" && (
           <div className="mt-4 space-y-3">
             <p className="text-sm text-muted-foreground">
-              Use your Claude plan or another Claude Code login. Install Claude Code and sign in
-              first.
+              {t(
+                "Use your Claude plan or another Claude Code login. Install Claude Code and sign in first.",
+              )}
             </p>
             <button
               type="button"
               onClick={() => desktop.openUrl(CLAUDE_CODE_SETUP_URL).catch(() => {})}
               className="inline-flex items-center gap-1 text-sm underline-offset-2 hover:underline"
             >
-              Install Claude Code
+              {t("Install Claude Code")}
               <ExternalLink aria-hidden="true" size={12} />
             </button>
             <div className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2">
               <code className="min-w-0 truncate font-mono text-xs">{CLAUDE_SIGN_IN_COMMAND}</code>
               <button
                 type="button"
-                title="Copy the sign-in command"
+                title={t("Copy the sign-in command")}
                 onClick={() => {
                   navigator.clipboard.writeText(CLAUDE_SIGN_IN_COMMAND).catch(() => {});
                   setCopied(true);
@@ -582,16 +588,17 @@ function ProviderConnectDialog({ provider, onClose, onConnected }: ProviderConne
               </button>
             </div>
             <div className="space-y-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2.5">
-              <p className="text-sm font-medium">You're proceeding on your own</p>
+              <p className="text-sm font-medium">{t("You're proceeding on your own")}</p>
               <p className="text-xs leading-relaxed text-muted-foreground">
-                BloxBot isn't affiliated with Anthropic. Its terms may limit using Claude plans in
-                other apps, and anything that happens to your account is your responsibility.{" "}
+                {t(
+                  "BloxBot isn't affiliated with Anthropic. Its terms may limit using Claude plans in other apps, and anything that happens to your account is your responsibility.",
+                )}{" "}
                 <button
                   type="button"
                   onClick={() => desktop.openUrl(ANTHROPIC_TERMS_URL).catch(() => {})}
                   className="underline underline-offset-2 hover:text-foreground"
                 >
-                  Read Anthropic's terms
+                  {t("Read Anthropic's terms")}
                 </button>
               </p>
               <label className="flex items-center gap-2 text-xs">
@@ -600,7 +607,7 @@ function ProviderConnectDialog({ provider, onClose, onConnected }: ProviderConne
                   checked={riskAccepted}
                   onChange={(event) => setRiskAccepted(event.target.checked)}
                 />
-                I understand and want to continue
+                {t("I understand and want to continue")}
               </label>
             </div>
             {externalCheck.state === "problem" ? (
@@ -610,8 +617,9 @@ function ProviderConnectDialog({ provider, onClose, onConnected }: ProviderConne
             ) : null}
             {externalCheck.state === "timeout" ? (
               <p role="alert" className="text-xs text-destructive">
-                Couldn't confirm that Claude Code is ready. Make sure it's installed and signed in,
-                then check again.
+                {t(
+                  "Couldn't confirm that Claude Code is ready. Make sure it's installed and signed in, then check again.",
+                )}
               </p>
             ) : null}
             <button
@@ -624,10 +632,10 @@ function ProviderConnectDialog({ provider, onClose, onConnected }: ProviderConne
                 <Loader2 aria-hidden="true" size={12} className="animate-spin" />
               ) : null}
               {externalCheck.state === "checking"
-                ? "Checking Claude Code"
+                ? t("Checking Claude Code")
                 : externalCheck.state === "idle"
-                  ? "Connect"
-                  : "Check again"}
+                  ? t("Connect")
+                  : t("Check again")}
             </button>
           </div>
         )}
@@ -643,7 +651,7 @@ function ProviderConnectDialog({ provider, onClose, onConnected }: ProviderConne
                   setApiKeyInput(e.target.value);
                   setError(null);
                 }}
-                placeholder={meta?.placeholder ?? "API key..."}
+                placeholder={meta?.placeholder ?? t("API key...")}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && apiKeyInput.trim() && baseUrlReady && !saving) {
                     e.preventDefault();
@@ -658,11 +666,13 @@ function ProviderConnectDialog({ provider, onClose, onConnected }: ProviderConne
                 disabled={saving || !apiKeyInput.trim() || !baseUrlReady}
                 className="h-8 rounded bg-foreground px-3 text-xs font-medium text-background transition-opacity disabled:opacity-40"
               >
-                {saving ? "..." : "Save"}
+                {saving ? "..." : t("Save")}
               </button>
             </div>
             <label className="block space-y-1">
-              <span className="text-xs text-muted-foreground">Custom API base URL (optional)</span>
+              <span className="text-xs text-muted-foreground">
+                {t("Custom API base URL (optional)")}
+              </span>
               <input
                 type="url"
                 value={baseUrlInput}
@@ -675,7 +685,9 @@ function ProviderConnectDialog({ provider, onClose, onConnected }: ProviderConne
                 className="h-8 w-full rounded-md border bg-transparent px-2 font-mono text-xs placeholder:text-muted-foreground/40 focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50"
               />
               <span className="block text-xs leading-relaxed text-muted-foreground">
-                Use an endpoint compatible with this provider. Leave blank to use its default.
+                {t(
+                  "Use an endpoint compatible with this provider. Leave blank to use its default.",
+                )}
               </span>
             </label>
             {meta?.helpUrl && provider.id !== OPENCODE_GO.providerId && (
@@ -685,7 +697,7 @@ function ProviderConnectDialog({ provider, onClose, onConnected }: ProviderConne
                 rel="noreferrer"
                 className="inline-block text-xs text-muted-foreground underline hover:text-foreground"
               >
-                Get an API key
+                {t("Get an API key")}
               </a>
             )}
           </div>
@@ -701,25 +713,28 @@ function OpenCodeGoSetup() {
       <li className="flex gap-2">
         <span className="font-medium text-foreground">1.</span>
         <span>
-          Subscribe to Go ({OPENCODE_GO.goPrice}) or Go Plus ({OPENCODE_GO.goPlusPrice}).{" "}
+          {t("Subscribe to Go (")}
+          {OPENCODE_GO.goPrice}
+          {t(") or Go Plus (")}
+          {OPENCODE_GO.goPlusPrice}).{" "}
           <button
             onClick={() => {
               desktop.openUrl(OPENCODE_GO.consoleUrl).catch(() => {});
             }}
             className="inline-flex items-center gap-0.5 font-medium text-foreground underline-offset-2 hover:underline"
           >
-            Open the console
+            {t("Open the console")}
             <ExternalLink className="h-3 w-3" />
           </button>
         </span>
       </li>
       <li className="flex gap-2">
         <span className="font-medium text-foreground">2.</span>
-        <span>Copy your API key.</span>
+        <span>{t("Copy your API key.")}</span>
       </li>
       <li className="flex gap-2">
         <span className="font-medium text-foreground">3.</span>
-        <span>Paste it here.</span>
+        <span>{t("Paste it here.")}</span>
       </li>
     </ol>
   );
@@ -741,8 +756,8 @@ function DeviceCodeStep({
     <div className="space-y-3">
       <p className="text-xs leading-relaxed text-muted-foreground">
         {host
-          ? `Enter this code on ${host} to approve BloxBot.`
-          : "Enter this code to approve BloxBot."}
+          ? t("Enter this code on {host} to approve BloxBot.", { host })
+          : t("Enter this code to approve BloxBot.")}
       </p>
       <div className="flex items-center justify-between rounded-lg border px-3 py-2.5">
         <span className="select-all font-mono text-lg font-medium tracking-[0.2em]">{code}</span>
@@ -751,15 +766,17 @@ function DeviceCodeStep({
           className="inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-          {copied ? "Copied" : "Copy"}
+          {copied ? t("Copied") : t("Copy")}
         </button>
       </div>
       <div className="flex items-center justify-between gap-2">
         <span className="flex items-center gap-2 text-xs text-muted-foreground">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          Waiting for approval…
+          {t("Waiting for approval…")}
         </span>
-        {url && <ReopenLink url={url} label={host ? `Open ${host}` : "Open the page"} />}
+        {url && (
+          <ReopenLink url={url} label={host ? t("Open {host}", { host }) : t("Open the page")} />
+        )}
       </div>
     </div>
   );

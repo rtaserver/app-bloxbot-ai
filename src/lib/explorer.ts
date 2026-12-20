@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { type MessageKey, t } from "./i18n/messages";
 
 export const ExplorerFieldSchema = Schema.Struct({
   name: Schema.String,
@@ -156,7 +157,7 @@ export const ExplorerWaitSchema = Schema.Literal(
 
 export type ExplorerWait = typeof ExplorerWaitSchema.Type;
 
-export const EXPLORER_WAIT_NOTICES: Record<ExplorerWait, string> = {
+export const EXPLORER_WAIT_NOTICES: Record<ExplorerWait, MessageKey> = {
   studio_closed: "Studio closed. Reopen it to continue.",
   no_place: "No place open. Open one in Studio.",
   mode_changed: "Playtest starting or stopping. Back in a moment.",
@@ -164,7 +165,7 @@ export const EXPLORER_WAIT_NOTICES: Record<ExplorerWait, string> = {
 };
 
 /** For when "back in a moment" has stopped being true. */
-export const EXPLORER_LONG_WAIT_NOTICES: Partial<Record<ExplorerWait, string>> = {
+export const EXPLORER_LONG_WAIT_NOTICES: Partial<Record<ExplorerWait, MessageKey>> = {
   mode_changed: "Can't read Studio during this playtest. Stop it to see objects.",
   place_loading: "This place is slow to load. Still trying.",
 };
@@ -358,7 +359,7 @@ export function keepExactNumbers(edited: string, field: ExplorerField): string {
 export function formatFieldValue(field: ExplorerField): string {
   const { value, type } = field;
   if (value === "" && (type === "Instance" || type === "PhysicalProperties")) {
-    return type === "Instance" ? "None" : "Default";
+    return type === "Instance" ? t("None") : t("Default");
   }
   if (type === "Color3") return colorToBytes(value).join(", ");
   if (type === "CFrame") return fieldNumbers(value).slice(0, 3).map(shortenNumber).join(", ");
@@ -476,7 +477,7 @@ const CATEGORY_ORDER = [
 export function groupFields(fields: readonly ExplorerField[]) {
   const groups = new Map<string, ExplorerField[]>();
   for (const field of fields) {
-    const category = field.category ?? "Other";
+    const category = field.category ?? t("Other");
     groups.set(category, [...(groups.get(category) ?? []), field]);
   }
   const rank = (category: string) => {

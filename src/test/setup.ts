@@ -1,5 +1,10 @@
 import "@testing-library/jest-dom/vitest";
 
+import { setLanguage } from "@/lib/i18n";
+
+// The UI text in the tests is English; the app ships with Indonesian as its default.
+setLanguage("en");
+
 const testStorage = new Map<string, string>();
 Object.defineProperty(window, "localStorage", {
   configurable: true,

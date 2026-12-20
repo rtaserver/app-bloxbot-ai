@@ -1,5 +1,7 @@
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 
+import { t } from "../src/lib/i18n/messages";
+
 import type {
   AttributeType,
   ExplorerDetailsRequest,
@@ -44,7 +46,7 @@ export function mcpError(result: CallToolResult): string | null {
     .map((part) => (part.type === "text" ? part.text : ""))
     .join(" ")
     .trim();
-  return text || "Studio returned an error";
+  return text || t("Studio returned an error");
 }
 
 function identifier(value: unknown): string | null {
@@ -62,7 +64,7 @@ function toTarget(studio: any): StudioTarget | null {
   return {
     key,
     label: typeof label === "string" && label ? label : key,
-    detail: placeId ? `Place ${placeId}` : "Local place",
+    detail: placeId ? `Place ${placeId}` : t("Local place"),
     placeId,
   };
 }
@@ -113,7 +115,7 @@ export async function readStudioAccount(callTool: CallStudioTool, studioId: stri
   const error = mcpError(result);
   if (error) throw new Error(error);
   const id = String(mcpData(result) ?? "").trim();
-  if (!/^[1-9]\d*$/.test(id)) throw new Error("Studio isn't signed in");
+  if (!/^[1-9]\d*$/.test(id)) throw new Error(t("Studio isn't signed in"));
   return id;
 }
 
@@ -155,7 +157,7 @@ return "none"`,
   if (found === "moved") throw new Error(PLACE_CHANGED);
   if (typeof found === "string" && found.startsWith("game.")) return found;
   // Only a clear "nothing there" adds one. Anything else could be a model already in the place.
-  if (found !== "none") throw new Error("Studio couldn't say what the place already has");
+  if (found !== "none") throw new Error(t("Studio couldn't say what the place already has"));
   const result = await callTool("insert_asset", {
     studio_id: studioId,
     assetId,
@@ -165,7 +167,7 @@ return "none"`,
   const error = mcpError(result);
   if (error) throw new Error(error);
   const inserted = mcpData(result)?.insertedInstances?.[0]?.fullPath;
-  if (typeof inserted !== "string") throw new Error("Studio returned an unreadable answer");
+  if (typeof inserted !== "string") throw new Error(t("Studio returned an unreadable answer"));
   // insert_asset marks anything from Open Cloud as a package, which this isn't. Only the newest match
   // is the new model, since the place may have its own package with this name.
   await callTool("execute_luau", {
@@ -188,7 +190,7 @@ export async function selectStudioTarget(
   targetKey: string,
 ): Promise<StudioTargetSelection> {
   const selected = (await listStudios(callTool)).find((target) => target.key === targetKey);
-  if (!selected) throw new Error("Studio target could not be verified");
+  if (!selected) throw new Error(t("Studio target could not be verified"));
   return { selected, verified: true };
 }
 
@@ -229,7 +231,7 @@ const NUMERIC_TYPES = new Set([
 ]);
 
 function toFields(values: unknown) {
-  if (!Array.isArray(values)) throw new Error("Studio returned unreadable object details");
+  if (!Array.isArray(values)) throw new Error(t("Studio returned unreadable object details"));
   return values
     .filter((field) => typeof field?.name === "string" && typeof field?.value === "string")
     .map((field) => ({
@@ -438,12 +440,12 @@ async function readReflection(callTool: CallStudioTool, studioId: string): Promi
   while (start !== false) {
     // Each page is a script, and the user can undo something in Studio between them.
     if (start !== 1 && (await readHistoryState(callTool, studioId)).redo === "can-redo") {
-      throw new Error("Studio has something to redo");
+      throw new Error(t("Studio has something to redo"));
     }
     const response = await runScript(callTool, studioId, reflectionPageLuau(start));
     const error = mcpError(response);
     const page = error ? null : mcpData(response);
-    if (!page?.classes) throw new Error(error || "Studio returned unreadable class data");
+    if (!page?.classes) throw new Error(error || t("Studio returned unreadable class data"));
     Object.assign(result.classes, page.classes);
     Object.assign(result.enums, page.enums);
     result.brickColors.push(...(page.brickColors ?? []));
@@ -806,7 +808,7 @@ export async function inspectExplorerNode(
   // Studio returns up to 20 objects at one path.
   if (!match) {
     const first = inspected?.matches?.[0];
-    if (!first) throw new Error("Studio returned unreadable object details");
+    if (!first) throw new Error(t("Studio returned unreadable object details"));
     return { properties: [], attributes: [], locked: true };
   }
   const hasProperties = Object.keys(match.properties ?? {}).some((name) => name !== "UniqueId");
@@ -1062,6 +1064,6 @@ return game:GetService("HttpService"):JSONEncode({ name = name })`,
     throw new Error(IN_PLAYTEST.test(error) ? STOP_PLAYTEST : error);
   }
   const name = mcpData(result)?.name;
-  if (typeof name !== "string") throw new Error("Studio returned an unreadable answer");
+  if (typeof name !== "string") throw new Error(t("Studio returned an unreadable answer"));
   return { name };
 }

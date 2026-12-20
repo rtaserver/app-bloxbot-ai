@@ -1,0 +1,73 @@
+/** Messages used across the app. */
+export const chunk4 = {
+  "Pick a model to send one short test message to.":
+    "Pilih model untuk mengirim satu pesan uji singkat.",
+  "Plan a focused test run": "Rencanakan uji coba yang terfokus",
+  "Plans are built from this chat. Send a message first, or write your own.":
+    "Rencana disusun dari chat ini. Kirim pesan dulu, atau tulis sendiri.",
+  Playtest: "Uji coba",
+  "Playtest planner": "Perencana uji coba",
+  Popular: "Populer",
+  Privacy: "Privasi",
+  "Privacy Policy": "Kebijakan Privasi",
+  Properties: "Properti",
+  "Provided by OpenCode": "Disediakan oleh OpenCode",
+  "Provider details": "Detail provider",
+  Providers: "Provider",
+  "Publish & manage assets": "Publikasikan & kelola aset",
+  "Publish to Roblox": "Publikasikan ke Roblox",
+  "Read Anthropic's terms": "Baca ketentuan Anthropic",
+  Reconnect: "Hubungkan ulang",
+  "Reference in chat": "Rujuk di chat",
+  Refresh: "Muat ulang",
+  Regenerate: "Buat ulang",
+  "Regenerate builds a plan from this chat. Send a message first.":
+    "Buat ulang menyusun rencana dari chat ini. Kirim pesan dulu.",
+  Remove: "Hapus",
+  "Remove attribute": "Hapus atribut",
+  "Remove model": "Hapus model",
+  "Remove tag": "Hapus tag",
+  Rename: "Ganti nama",
+  "Reset to default": "Atur ulang ke default",
+  "Restarting...": "Memulai ulang...",
+  Resume: "Lanjutkan",
+  "Retry the update": "Coba lagi pembaruan",
+  "Retry update check": "Coba lagi pemeriksaan pembaruan",
+  "Roblox is still checking it. It stays out of your place until Roblox approves it.":
+    "Roblox masih memeriksanya. Aset ini tetap di luar place sampai Roblox menyetujuinya.",
+  "Roblox isn't accepting Studio's sign-in for uploads right now. Import it yourself, or try again later.":
+    "Roblox sedang tidak menerima login Studio untuk unggahan. Impor sendiri, atau coba lagi nanti.",
+  "Roblox isn't accepting Studio's sign-in for uploads right now. Try again later.":
+    "Roblox sedang tidak menerima login Studio untuk unggahan. Coba lagi nanti.",
+  "Roblox place names and IDs": "Nama dan ID place Roblox",
+  "Roblox rejected it": "Roblox menolaknya",
+  s: "d",
+  Save: "Simpan",
+  "Saving waits for your chats to finish.": "Penyimpanan menunggu chat selesai.",
+  "Search Explorer": "Cari di Explorer",
+  "Search instances": "Cari instance",
+  "Search models...": "Cari model...",
+  "Search providers": "Cari provider",
+  "Search to see the other": "Cari untuk melihat",
+  "Search...": "Cari...",
+  "See OpenCode Go": "Lihat OpenCode Go",
+  "Select an object to see its details, or drag it into your message.":
+    "Pilih objek untuk melihat detailnya, atau seret ke pesan.",
+  "Send a test notification": "Kirim notifikasi uji",
+  "Send one short test message to check this connection":
+    "Kirim satu pesan uji singkat untuk memeriksa koneksi ini",
+  "Sent while BloxBot isn't the app in front.":
+    "Dikirim saat BloxBot bukan aplikasi yang sedang tampil.",
+  "Set up OpenCode Go": "Siapkan OpenCode Go",
+  "Setting up Blender": "Menyiapkan Blender",
+  Settings: "Pengaturan",
+  "Share AI usage data": "Bagikan data penggunaan AI",
+  "Show file": "Tampilkan file",
+  "Show folder": "Tampilkan folder",
+  "Show me how": "Tunjukkan caranya",
+  "Skip for now": "Lewati dulu",
+  Snoozed: "Ditunda",
+  "Something went wrong": "Terjadi kesalahan",
+  "Start a new chat, or pick up where you left off.":
+    "Mulai chat baru, atau lanjutkan dari tempat terakhir.",
+};

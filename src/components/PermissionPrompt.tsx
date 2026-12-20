@@ -9,6 +9,7 @@ import {
   Upload,
 } from "lucide-react";
 import { memo } from "react";
+import { type MessageKey, t } from "@/lib/i18n";
 import type { PermissionRequest } from "@/lib/opencode/types";
 import { STUDIO_MCP_SERVER_NAME } from "@/lib/studioMcp";
 
@@ -22,7 +23,7 @@ interface Description {
   deny?: string;
 }
 
-const BUILT_IN: Record<string, Description> = {
+const BUILT_IN: Record<string, Omit<Description, "title"> & { title: MessageKey }> = {
   shell: { title: "Run this command?", icon: Terminal },
   bash: { title: "Run this command?", icon: Terminal },
   edit: { title: "Change this file?", icon: Pencil },
@@ -37,36 +38,44 @@ const words = (name: string) => name.replace(/[_-]+/g, " ").trim();
 export function describePermission(permission: string): Description {
   if (permission.endsWith("upload_image")) {
     return {
-      title: "Upload images to your Roblox account?",
-      detail:
+      title: t("Upload images to your Roblox account?"),
+      detail: t(
         "Roblox holds you responsible for what's uploaded. Only allow this for images you've checked.",
+      ),
       icon: Upload,
       everyTime: true,
-      allow: "Upload",
-      deny: "Don't upload",
+      allow: t("Upload"),
+      deny: t("Don't upload"),
     };
   }
   if (permission.endsWith("open_cloud_invoke")) {
     return {
-      title: "Let BloxBot change things on Roblox?",
-      detail:
+      title: t("Let BloxBot change things on Roblox?"),
+      detail: t(
         "This uses Open Cloud, within what you've turned on in Studio's MCP Permissions. It can reach your game beyond this place, and uploads are permanent.",
+      ),
       icon: Cloud,
       everyTime: true,
     };
   }
   const builtIn = BUILT_IN[permission];
-  if (builtIn) return builtIn;
+  if (builtIn) return { ...builtIn, title: t(builtIn.title) };
   for (const [prefix, app] of [
     [`${STUDIO_MCP_SERVER_NAME}_`, "Roblox Studio"],
     ["roblox_studio_", "Roblox Studio"],
     ["blender_", "Blender"],
   ]) {
     if (permission.startsWith(prefix)) {
-      return { title: `Let ${app} ${words(permission.slice(prefix.length))}?`, icon: Box };
+      return {
+        title: t("Let {app} {action}?", {
+          app,
+          action: words(permission.slice(prefix.length)),
+        }),
+        icon: Box,
+      };
     }
   }
-  return { title: `Allow ${words(permission)}?`, icon: Box };
+  return { title: t("Allow {permission}?", { permission: words(permission) }), icon: Box };
 }
 
 export const PermissionPrompt = memo(function PermissionPrompt({
@@ -89,7 +98,7 @@ export const PermissionPrompt = memo(function PermissionPrompt({
 
   return (
     <section
-      aria-label="BloxBot needs your permission"
+      aria-label={t("BloxBot needs your permission")}
       className="animate-fade-in-up my-2 rounded-lg border bg-card p-3"
     >
       <div className="flex items-start gap-3">
@@ -121,7 +130,7 @@ export const PermissionPrompt = memo(function PermissionPrompt({
           onClick={() => onReply(permission.id, "reject")}
           className="rounded-md px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
-          {deny ?? "Deny"}
+          {deny ?? t("Deny")}
         </button>
         {everyTime ? null : (
           <button
@@ -129,7 +138,7 @@ export const PermissionPrompt = memo(function PermissionPrompt({
             onClick={() => onReply(permission.id, "always")}
             className="rounded-md border px-3 py-1.5 text-xs text-foreground transition-colors hover:bg-accent"
           >
-            Always allow
+            {t("Always allow")}
           </button>
         )}
         <button
@@ -137,7 +146,7 @@ export const PermissionPrompt = memo(function PermissionPrompt({
           onClick={() => onReply(permission.id, "once")}
           className="rounded-md bg-foreground px-3 py-1.5 text-xs font-medium text-background transition-opacity hover:opacity-90"
         >
-          {allow ?? "Allow once"}
+          {allow ?? t("Allow once")}
         </button>
       </div>
     </section>

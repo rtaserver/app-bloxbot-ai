@@ -1,16 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { desktop } from "@/lib/desktop";
+import { t } from "@/lib/i18n";
 import { notify } from "@/lib/notifications";
 import { qk } from "@/lib/queryKeys";
 import type { StudioTarget } from "@/types/studioTarget";
 
 /** Someone's in Studio when this happens, so it reaches them there, and only once for every card. */
 function announceUploadsOn() {
-  notify.success("Uploads are on", {
+  notify.success(t("Uploads are on"), {
     name: "uploads_turned_on",
     id: "uploads-on",
-    system: { body: "Come back to BloxBot to upload your model." },
+    system: { body: t("Come back to BloxBot to upload your model.") },
   });
 }
 

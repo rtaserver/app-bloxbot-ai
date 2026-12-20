@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import type { AssistantMessage } from "./opencode/types";
 
 export type ModelError = NonNullable<AssistantMessage["error"]>;
@@ -72,10 +73,12 @@ export function freeLimitEndsAt(error: ModelError, hitAt: number): number {
 
 function freeLimitReturn(error: ModelError, hitAt: number | undefined, now: number): string {
   const wait = retryAfter(error);
-  if (wait === undefined) return "Free messages come back after a few hours.";
+  if (wait === undefined) return t("Free messages come back after a few hours.");
   const hours = Math.round((hitAt === undefined ? wait : hitAt + wait - now) / (60 * 60 * 1000));
-  if (hours < 1) return "Free messages come back in less than an hour.";
-  return `Free messages come back in about ${hours} ${hours === 1 ? "hour" : "hours"}.`;
+  if (hours < 1) return t("Free messages come back in less than an hour.");
+  return hours === 1
+    ? t("Free messages come back in about {hours} hour.", { hours })
+    : t("Free messages come back in about {hours} hours.", { hours });
 }
 
 export function presentModelError(
@@ -88,16 +91,19 @@ export function presentModelError(
   if (isFreeUsageLimit(error)) {
     return {
       kind: "usage",
-      title: "You've used the free messages for now",
-      description: `${freeLimitReturn(error, hitAt, now)} To keep going now, connect your own AI account, like ChatGPT or Claude, in Settings under Providers, or subscribe to OpenCode Go.`,
+      title: t("You've used the free messages for now"),
+      description: t(
+        "{returned} To keep going now, connect your own AI account, like ChatGPT or Claude, in Settings under Providers, or subscribe to OpenCode Go.",
+        { returned: freeLimitReturn(error, hitAt, now) },
+      ),
     };
   }
 
   if (isRegionLocked(error)) {
     return {
       kind: "region",
-      title: "This model isn't offered in your region",
-      description: "Switch to another model to keep going.",
+      title: t("This model isn't offered in your region"),
+      description: t("Switch to another model to keep going."),
       detail,
     };
   }
@@ -105,8 +111,8 @@ export function presentModelError(
   if (isModelUnavailable(error)) {
     return {
       kind: "unavailable",
-      title: "This model is no longer available",
-      description: "It may have been removed. Switch to another model to keep going.",
+      title: t("This model is no longer available"),
+      description: t("It may have been removed. Switch to another model to keep going."),
       detail,
     };
   }
@@ -114,9 +120,10 @@ export function presentModelError(
   if (error.name === "ContextOverflowError") {
     return {
       kind: "context",
-      title: "This conversation is too large",
-      description:
+      title: t("This conversation is too large"),
+      description: t(
         "OpenCode could not reduce the conversation enough to fit this model. Start a new session or choose a model with a larger context window.",
+      ),
       detail,
     };
   }
@@ -124,8 +131,8 @@ export function presentModelError(
   if (error.name === "ProviderAuthError") {
     return {
       kind: "auth",
-      title: "Provider connection needs attention",
-      description: "Reconnect this provider or update its API key in Settings, then retry.",
+      title: t("Provider connection needs attention"),
+      description: t("Reconnect this provider or update its API key in Settings, then retry."),
       detail,
     };
   }
@@ -133,15 +140,15 @@ export function presentModelError(
   if (error.name === "MessageAbortedError") {
     return {
       kind: "aborted",
-      title: "Response stopped",
-      description: detail ?? "The response was stopped before it finished.",
+      title: t("Response stopped"),
+      description: detail ?? t("The response was stopped before it finished."),
     };
   }
 
   return {
     kind: "generic",
-    title: "The model could not respond",
+    title: t("The model could not respond"),
     description:
-      detail ?? "The provider returned an unexpected error. Try again or choose another model.",
+      detail ?? t("The provider returned an unexpected error. Try again or choose another model."),
   };
 }

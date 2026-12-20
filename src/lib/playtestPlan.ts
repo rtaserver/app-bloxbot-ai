@@ -1,3 +1,4 @@
+import { t } from "@/lib/i18n";
 import type { MessageWithParts } from "@/types";
 
 export interface PlaytestPlan {
@@ -33,7 +34,7 @@ function nonEmptyStrings(value: unknown): string[] | null {
 
 export function parsePlaytestPlan(value: unknown): PlaytestPlan {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw new Error("The planner returned an invalid test plan.");
+    throw new Error(t("The planner returned an invalid test plan."));
   }
   const candidate = value as Record<string, unknown>;
   const goal = typeof candidate.goal === "string" ? candidate.goal.trim() : "";
@@ -41,7 +42,7 @@ export function parsePlaytestPlan(value: unknown): PlaytestPlan {
   const watchFor = nonEmptyStrings(candidate.watchFor);
   const successCriteria = nonEmptyStrings(candidate.successCriteria);
   if (!goal || !steps || !watchFor || !successCriteria) {
-    throw new Error("The planner returned an incomplete test plan.");
+    throw new Error(t("The planner returned an incomplete test plan."));
   }
   return { goal, steps, watchFor, successCriteria };
 }
@@ -49,7 +50,7 @@ export function parsePlaytestPlan(value: unknown): PlaytestPlan {
 /** The chat has no text for the planner to read. */
 export class NoPlaytestContextError extends Error {
   constructor() {
-    super("Add some chat context before creating a playtest.");
+    super(t("Add some chat context before creating a playtest."));
     this.name = "NoPlaytestContextError";
   }
 }

@@ -56,6 +56,8 @@ export const AppConfigSchema = Schema.mutable(
     notificationsOffered: Schema.Boolean,
     // What the user wrote in Settings; null follows BloxBot's default as it changes.
     systemPrompt: Schema.NullOr(Schema.String),
+    // The language every label and message in the app is shown in.
+    language: Schema.Literal("id", "en"),
     promptsSent: Schema.Number,
     starCalloutShown: Schema.Boolean,
   }),
@@ -80,6 +82,7 @@ export const DEFAULT_APP_CONFIG: AppConfig = {
   notificationSound: true,
   notificationsOffered: false,
   systemPrompt: null,
+  language: "id",
   promptsSent: 0,
   starCalloutShown: false,
 };

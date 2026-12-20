@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { desktop } from "@/lib/desktop";
+import { t } from "@/lib/i18n";
 import type { UploadAccess } from "@/types/desktop";
 
 const Strong = ({ children }: { children: ReactNode }) => (
@@ -17,8 +18,8 @@ const McpLabel = () => (
 
 const OPEN_PERMISSIONS = (
   <>
-    In Studio, click <McpLabel /> at the bottom right, then the <Strong>MCP Permissions</Strong>{" "}
-    tab.
+    {t("In Studio, click")} <McpLabel /> {t("at the bottom right, then the")}{" "}
+    <Strong>{t("MCP Permissions")}</Strong> {t("tab.")}
   </>
 );
 
@@ -38,14 +39,14 @@ function FolderRow({ access }: { access: UploadAccess }) {
               .catch(() => {});
           }}
         >
-          {copied ? "Copied" : "Copy path"}
+          {copied ? t("Copied") : t("Copy path")}
         </button>
         <button
           type="button"
           className="rounded border px-1.5 py-0.5 text-[11px] text-foreground transition-colors hover:bg-accent"
           onClick={() => desktop.openUrl(access.folderUrl).catch(() => {})}
         >
-          Show folder
+          {t("Show folder")}
         </button>
       </div>
     </div>
@@ -69,25 +70,29 @@ export function buildUploadSteps(access: UploadAccess, folderRefused = false): S
     state === "choose_studio"
       ? {
           id: "choose",
-          title: "Choose your place",
+          title: t("Choose your place"),
           done: false,
-          how: "More than one place is open. Choose yours in the Studio picker at the top of the chat.",
+          how: t(
+            "More than one place is open. Choose yours in the Studio picker at the top of the chat.",
+          ),
         }
       : {
           id: "studio",
-          title: "Open your place in Studio",
+          title: t("Open your place in Studio"),
           done: hasStudio,
-          how: "Open the place you're building, and BloxBot will find it.",
+          how: t("Open the place you're building, and BloxBot will find it."),
         },
     {
       id: "published",
-      title: "Publish your place",
+      title: t("Publish your place"),
       done: published,
       how: (
         <>
-          In Studio, open the <Strong>File</Strong> menu and choose{" "}
-          <Strong>Publish to Roblox</Strong>. Studio saves these permissions per game, so a place
-          that isn't published can't have them.
+          {t("In Studio, open the")} <Strong>{t("File")}</Strong> {t("menu and choose")}{" "}
+          <Strong>{t("Publish to Roblox")}</Strong>
+          {t(
+            ". Studio saves these permissions per game, so a place that isn't published can't have them.",
+          )}
         </>
       ),
     },
@@ -95,56 +100,62 @@ export function buildUploadSteps(access: UploadAccess, folderRefused = false): S
       ? [
           {
             id: "reopen",
-            title: "Reopen your place",
+            title: t("Reopen your place"),
             done: false,
-            how: "Close this place in Studio and open it again. It was open before Roblox's latest update, and doesn't have uploads until it's reopened.",
+            how: t(
+              "Close this place in Studio and open it again. It was open before Roblox's latest update, and doesn't have uploads until it's reopened.",
+            ),
           },
         ]
       : []),
     {
       id: "read",
-      title: "Allow asset:read",
+      title: t("Allow asset:read"),
       done: upToDate && access.readOn,
       how: (
         <>
-          {OPEN_PERMISSIONS} Under <Strong>Publish &amp; manage assets</Strong>, open its
-          capabilities and allow <Strong>asset:read</Strong>. It lets BloxBot see when an upload has
-          finished.
+          {OPEN_PERMISSIONS} {t("Under")} <Strong>{t("Publish & manage assets")}</Strong>
+          {t(", open its capabilities and allow")} <Strong>{t("asset:read")}</Strong>
+          {t(". It lets BloxBot see when an upload has finished.")}
         </>
       ),
     },
     {
       id: "write",
-      title: "Allow asset:write",
+      title: t("Allow asset:write"),
       done: upToDate && access.writeOn,
       how: (
         <>
           {access.readOn ? (
-            "Just below it, "
+            `${t("Just below it,")} `
           ) : (
             <>
-              {OPEN_PERMISSIONS} Under <Strong>Publish &amp; manage assets</Strong>,{" "}
+              {OPEN_PERMISSIONS} {t("Under")} <Strong>{t("Publish & manage assets")}</Strong>,{" "}
             </>
           )}
-          allow <Strong>asset:write</Strong>. It lets BloxBot upload a model when you press Upload.
+          {t("allow")} <Strong>{t("asset:write")}</Strong>
+          {t(". It lets BloxBot upload a model when you press Upload.")}
         </>
       ),
     },
     state === "folder_unwritable"
       ? {
           id: "folder",
-          title: "Let BloxBot save in the models folder",
+          title: t("Let BloxBot save in the models folder"),
           done: false,
-          how: "Uploads send a copy saved next to the model, and BloxBot can't save in this folder. Allow changes to it:",
+          how: t(
+            "Uploads send a copy saved next to the model, and BloxBot can't save in this folder. Allow changes to it:",
+          ),
         }
       : {
           id: "folder",
-          title: "Approve the models folder",
+          title: t("Approve the models folder"),
           done: state === "ready" && !folderRefused,
           how: (
             <>
-              Further down <Strong>MCP Permissions</Strong>, under <Strong>Upload folders</Strong>,
-              add this folder:
+              {t("Further down")} <Strong>{t("MCP Permissions")}</Strong>
+              {t(", under")} <Strong>{t("Upload folders")}</Strong>
+              {t(", add this folder:")}
             </>
           ),
         },
@@ -186,7 +197,7 @@ export function UploadChecklist({
               <div className="min-w-0 flex-1 leading-relaxed">
                 <span className={current ? "font-medium text-foreground" : "text-muted-foreground"}>
                   {step.title}
-                  {step.done ? <span className="sr-only"> (done)</span> : null}
+                  {step.done ? <span className="sr-only"> {t("(done)")}</span> : null}
                 </span>
                 {current ? (
                   <div className="mt-0.5 text-muted-foreground">
@@ -204,7 +215,7 @@ export function UploadChecklist({
           aria-hidden="true"
           className="h-1.5 w-1.5 animate-pulse rounded-full bg-muted-foreground/60 motion-reduce:animate-none"
         />
-        Watching Studio. These tick off as you go.
+        {t("Watching Studio. These tick off as you go.")}
       </output>
     </div>
   );

@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 
+import { t } from "../src/lib/i18n/messages";
+
 import {
   type ExplorerNode,
   type ExplorerSyncResult,
@@ -131,7 +133,7 @@ async function readTree(
   const data = mcpData(result);
   if (typeof data === "string" && data.startsWith("Error:")) throw new ObjectGone(data);
   const rows = rowsOf(data);
-  if (!rows) throw new Error("Studio returned an unreadable instance tree");
+  if (!rows) throw new Error(t("Studio returned an unreadable instance tree"));
   const text = (result.content ?? []).find((part) => part.type === "text");
   return {
     read: {

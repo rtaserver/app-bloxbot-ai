@@ -3,6 +3,7 @@ import type * as React from "react";
 import type { KeyboardEvent } from "react";
 
 import { PopoverContent } from "@/components/ui/popover";
+import { t } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /** The one look for anything that floats: pickers, dropdowns, right-click menus and typeaheads. */
@@ -93,7 +94,7 @@ export function MenuSearch({
         <button
           type="button"
           onClick={() => onChange("")}
-          aria-label="Clear search"
+          aria-label={t("Clear search")}
           className="shrink-0 text-muted-foreground transition-colors hover:text-foreground"
         >
           <X aria-hidden="true" size={14} />

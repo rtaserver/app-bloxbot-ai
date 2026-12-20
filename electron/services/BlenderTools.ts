@@ -10,6 +10,7 @@ import { promisify } from "node:util";
 import { Data, Effect } from "effect";
 import extractZip from "extract-zip";
 import { x as extractTar } from "tar";
+import { t } from "../../src/lib/i18n/messages";
 import type {
   BlenderFailureReason,
   BlenderSetupProgress,
@@ -290,7 +291,10 @@ export async function downloadPinned(
         }
         if (!response.ok || !response.body) {
           throw new BlenderToolsError({
-            message: `The download of ${file.name} was refused (HTTP ${response.status})`,
+            message: t("The download of {name} was refused (HTTP {status})", {
+              name: file.name,
+              status: response.status,
+            }),
             reason: "network",
           });
         }
@@ -305,7 +309,7 @@ export async function downloadPinned(
               if (written > file.bytes) {
                 done(
                   new BlenderToolsError({
-                    message: `${file.name} was bigger than expected`,
+                    message: t("{name} was bigger than expected", { name: file.name }),
                     reason: "corrupt",
                   }),
                 );
@@ -324,7 +328,7 @@ export async function downloadPinned(
       if ((await sha256Of(partial)) !== file.sha256) {
         await rm(partial, { force: true });
         throw new BlenderToolsError({
-          message: `${file.name} didn't match its expected contents`,
+          message: t("{name} didn't match its expected contents", { name: file.name }),
           reason: "corrupt",
         });
       }
@@ -341,7 +345,7 @@ export async function downloadPinned(
       const reason = classify(error);
       if (reason !== "other") {
         throw new BlenderToolsError({
-          message: `Couldn't save ${file.name}`,
+          message: t("Couldn't save {name}", { name: file.name }),
           reason,
           cause: error,
         });
@@ -350,7 +354,7 @@ export async function downloadPinned(
       failures = (await sizeOf(partial)) > before ? 0 : failures + 1;
       if (failures > NO_PROGRESS_RETRIES) {
         throw new BlenderToolsError({
-          message: `Couldn't download ${file.name}`,
+          message: t("Couldn't download {name}", { name: file.name }),
           reason: "network",
           cause: error,
         });
@@ -452,7 +456,7 @@ async function installEverything(options: BlenderToolsOptions): Promise<void> {
   const files = filesFor(platform, arch);
   if (!files) {
     throw new BlenderToolsError({
-      message: "Blender can't be set up on this computer",
+      message: t("Blender can't be set up on this computer"),
       reason: "other",
     });
   }
@@ -461,7 +465,7 @@ async function installEverything(options: BlenderToolsOptions): Promise<void> {
   const free = await (options.freeBytes ?? defaultFreeBytes)(root);
   if (free < BLENDER_MIN_FREE_BYTES) {
     throw new BlenderToolsError({
-      message: "This needs about 2 GB free",
+      message: t("This needs about 2 GB free"),
       reason: "disk_full",
     });
   }
@@ -595,10 +599,10 @@ export function installBlenderTools(
     catch: (cause) => {
       if (cause instanceof BlenderToolsError) return cause;
       if (cause instanceof SetupCancelled) {
-        return new BlenderToolsError({ message: "Setup was stopped", reason: "other", cause });
+        return new BlenderToolsError({ message: t("Setup was stopped"), reason: "other", cause });
       }
       return new BlenderToolsError({
-        message: "Blender couldn't be set up",
+        message: t("Blender couldn't be set up"),
         reason: classify(cause),
         cause,
       });

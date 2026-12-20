@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import CustomProviderDialog, {
   DeleteCustomProviderDialog,
 } from "@/components/CustomProviderDialog";
+import LanguageSetting from "@/components/LanguageSetting";
 import ProviderCheckPopover from "@/components/ProviderCheckPopover";
 import ProviderConnectDialog from "@/components/ProviderConnectDialog";
 import ProviderLogo from "@/components/ProviderLogo";
@@ -29,6 +30,7 @@ import { playChime } from "@/lib/chime";
 import { type AppConfig, loadConfig } from "@/lib/config";
 import type { CustomProvider } from "@/lib/customProvider";
 import { desktop } from "@/lib/desktop";
+import { type MessageKey, t } from "@/lib/i18n";
 import { canOpenNotificationSettings, notify, openNotificationSettings } from "@/lib/notifications";
 import type { Model } from "@/lib/opencode/types";
 import { OPENCODE_GO, shouldRecommendOpenCodeGo } from "@/lib/opencodeGo";
@@ -73,7 +75,7 @@ const TECHNOLOGIES = [
     url: "https://create.roblox.com/docs/studio/mcp",
     description: "Official Studio MCP server",
   },
-];
+] as const;
 
 type SettingsTab =
   | "providers"
@@ -109,7 +111,7 @@ function Settings({ onClose }: SettingsProps) {
             <button
               onClick={onClose}
               className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-              title="Back to chat"
+              title={t("Back to chat")}
             >
               <svg
                 width="14"
@@ -124,10 +126,12 @@ function Settings({ onClose }: SettingsProps) {
                 <polyline points="15 18 9 12 15 6" />
               </svg>
             </button>
-            <h3 className="text-sm font-medium">Settings</h3>
+            <h3 className="text-sm font-medium">{t("Settings")}</h3>
           </div>
           <div className="flex shrink-0 gap-1 overflow-x-auto px-2 pb-2 @xl:flex-col @xl:gap-0.5 @xl:overflow-visible @xl:pt-1">
-            <div className="hidden px-2 py-1.5 text-xs text-muted-foreground @xl:block">AI</div>
+            <div className="hidden px-2 py-1.5 text-xs text-muted-foreground @xl:block">
+              {t("AI")}
+            </div>
             <button
               onClick={() => setTab("providers")}
               className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2 h-8 text-left text-sm transition-colors ${
@@ -149,7 +153,7 @@ function Settings({ onClose }: SettingsProps) {
                 <circle cx="12" cy="12" r="3" />
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
               </svg>
-              Providers
+              {t("Providers")}
             </button>
             <button
               type="button"
@@ -161,7 +165,7 @@ function Settings({ onClose }: SettingsProps) {
               }`}
             >
               <Box aria-hidden="true" size={13} />
-              3D tools
+              {t("3D tools")}
             </button>
             <button
               type="button"
@@ -187,11 +191,11 @@ function Settings({ onClose }: SettingsProps) {
                 <path d="M8 13h8" />
                 <path d="M8 17h5" />
               </svg>
-              Instructions
+              {t("Instructions")}
             </button>
 
             <div className="mt-3 hidden px-2 py-1.5 text-xs text-muted-foreground @xl:block">
-              App
+              {t("App")}
             </div>
             <button
               type="button"
@@ -215,7 +219,7 @@ function Settings({ onClose }: SettingsProps) {
                 <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
                 <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
               </svg>
-              Notifications
+              {t("Notifications")}
             </button>
             <button
               onClick={() => setTab("appearance")}
@@ -238,7 +242,7 @@ function Settings({ onClose }: SettingsProps) {
                 <circle cx="12" cy="12" r="5" />
                 <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
               </svg>
-              Appearance
+              {t("Appearance")}
             </button>
             <button
               onClick={() => setTab("about")}
@@ -262,7 +266,7 @@ function Settings({ onClose }: SettingsProps) {
                 <line x1="12" y1="16" x2="12" y2="12" />
                 <line x1="12" y1="8" x2="12.01" y2="8" />
               </svg>
-              About
+              {t("About")}
             </button>
             <button
               type="button"
@@ -285,7 +289,7 @@ function Settings({ onClose }: SettingsProps) {
               >
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
               </svg>
-              Privacy
+              {t("Privacy")}
             </button>
           </div>
         </div>
@@ -360,7 +364,7 @@ function ProvidersTab() {
     if (!model) {
       result = {
         ok: false,
-        message: "This provider has no chat models to test with.",
+        message: t("This provider has no chat models to test with."),
         keyRejected: false,
       };
     } else {
@@ -370,7 +374,7 @@ function ProvidersTab() {
       } catch {
         result = {
           ok: false,
-          message: "BloxBot couldn't run the check. Try again.",
+          message: t("BloxBot couldn't run the check. Try again."),
           keyRejected: false,
           modelName: model.name,
         };
@@ -384,10 +388,10 @@ function ProvidersTab() {
     // A new credential makes any earlier or running check stale.
     forgetCheck(provider.id);
     setExpanded((current) => new Set([...current, provider.id]));
-    notify.success(`${provider.name} connected`, {
+    notify.success(t("{name} connected", { name: provider.name }), {
       name: "provider_connected",
       action: {
-        label: "Check it works",
+        label: t("Check it works"),
         // Opens the picker rather than checking a guessed model: only the
         // user knows which models their key or plan includes.
         onClick: () => setCheckPickerFor(provider.id),
@@ -402,11 +406,11 @@ function ProvidersTab() {
       forgetCheck(provider.id);
       notify.success(
         hasZenKey(provider)
-          ? "OpenCode Zen key removed. The free models are still available."
-          : "Provider disconnected",
+          ? t("OpenCode Zen key removed. The free models are still available.")
+          : t("Provider disconnected"),
       );
     } catch {
-      notify.error("Failed to disconnect");
+      notify.error(t("Failed to disconnect"));
     } finally {
       setDisconnecting(null);
     }
@@ -452,10 +456,10 @@ function ProvidersTab() {
     setExpanded((current) => new Set([...current, provider.id]));
     setAddingCustom(false);
     setEditingCustom(null);
-    notify.success(`${provider.name} saved`, {
+    notify.success(t("{name} saved", { name: provider.name }), {
       name: "provider_connected",
       action: {
-        label: "Check it works",
+        label: t("Check it works"),
         onClick: () => setCheckPickerFor(provider.id),
       },
     });
@@ -465,7 +469,7 @@ function ProvidersTab() {
     forgetCheck(provider.id);
     setDeletingCustom(null);
     if (editingCustom?.id === provider.id) setEditingCustom(null);
-    notify.success(`${provider.name} deleted`);
+    notify.success(t("{name} deleted", { name: provider.name }));
   }
 
   const goProvider = allProviders.find((p) => p.id === OPENCODE_GO.providerId);
@@ -526,14 +530,14 @@ function ProvidersTab() {
               onClick={() => setEditingCustom(custom)}
               className="shrink-0 whitespace-nowrap text-xs text-muted-foreground transition-colors hover:text-foreground"
             >
-              Edit
+              {t("Edit")}
             </button>
             <button
               type="button"
               onClick={() => setDeletingCustom(custom)}
               className="shrink-0 whitespace-nowrap text-xs text-muted-foreground transition-colors hover:text-red-600"
             >
-              Delete
+              {t("Delete")}
             </button>
           </>
         )}
@@ -543,7 +547,7 @@ function ProvidersTab() {
           }
           className="shrink-0 whitespace-nowrap rounded-md bg-secondary px-3 py-1 text-xs font-medium transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
-          Connect
+          {t("Connect")}
         </button>
       </div>
     );
@@ -552,14 +556,14 @@ function ProvidersTab() {
   return (
     <div className="mx-auto w-full max-w-md px-4 py-6 @xl:px-6 @xl:py-8">
       <div className="flex items-center justify-between gap-2">
-        <h4 className="text-lg font-medium text-foreground">Providers</h4>
+        <h4 className="text-lg font-medium text-foreground">{t("Providers")}</h4>
         <button
           type="button"
           onClick={() => setAddingCustom(true)}
           className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border bg-card px-2.5 text-xs font-medium transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         >
           <Plus aria-hidden="true" size={12} />
-          Add custom provider
+          {t("Add custom provider")}
         </button>
       </div>
 
@@ -570,8 +574,10 @@ function ProvidersTab() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={`Search ${allProviders.length} providers and your models`}
-            aria-label="Search providers"
+            placeholder={t("Search {count} providers and your models", {
+              count: allProviders.length,
+            })}
+            aria-label={t("Search providers")}
             className="h-8 w-full rounded-md border bg-transparent pr-2 pl-8 text-xs placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-ring"
           />
         </div>
@@ -582,9 +588,9 @@ function ProvidersTab() {
           <div className="flex items-start gap-3">
             <ProviderLogo providerId={OPENCODE_GO.providerId} className="hidden @md:flex" />
             <div className="min-w-0">
-              <div className="text-sm font-medium">Want more than the free models?</div>
+              <div className="text-sm font-medium">{t("Want more than the free models?")}</div>
               <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                OpenCode Go has strong open models like Kimi, GLM and DeepSeek, from{" "}
+                {t("OpenCode Go has strong open models like Kimi, GLM and DeepSeek, from")}{" "}
                 {OPENCODE_GO.goPrice}.
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -592,7 +598,7 @@ function ProvidersTab() {
                   onClick={() => setUpGo("recommendation")}
                   className="whitespace-nowrap rounded-md bg-foreground px-3 py-1.5 text-xs font-medium text-background transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
-                  Set up OpenCode Go
+                  {t("Set up OpenCode Go")}
                 </button>
                 <button
                   onClick={() => {
@@ -600,7 +606,7 @@ function ProvidersTab() {
                   }}
                   className="whitespace-nowrap text-xs text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline"
                 >
-                  Compare plans
+                  {t("Compare plans")}
                 </button>
               </div>
             </div>
@@ -611,7 +617,7 @@ function ProvidersTab() {
       {/* Connected providers */}
       {connected.length > 0 && (
         <div className="mt-6">
-          <div className="mb-1.5 text-xs font-medium text-muted-foreground">Connected</div>
+          <div className="mb-1.5 text-xs font-medium text-muted-foreground">{t("Connected")}</div>
           <div className="divide-y rounded-lg border bg-card">
             {connected.map((provider) => {
               const check = checks[provider.id];
@@ -640,7 +646,7 @@ function ProvidersTab() {
                       ) : (
                         isFreeZen(provider) && (
                           <div className="truncate text-xs text-muted-foreground">
-                            Provided by OpenCode
+                            {t("Provided by OpenCode")}
                           </div>
                         )
                       )}
@@ -656,7 +662,7 @@ function ProvidersTab() {
                         <span
                           className={`h-1.5 w-1.5 rounded-full ${check.ok ? "bg-emerald-500" : "bg-red-500"}`}
                         />
-                        {check.ok ? "Working" : "Not working"}
+                        {check.ok ? t("Working") : t("Not working")}
                       </span>
                     )}
                     <ProviderCheckPopover
@@ -674,14 +680,14 @@ function ProvidersTab() {
                           onClick={() => setEditingCustom(custom)}
                           className="shrink-0 whitespace-nowrap text-xs text-muted-foreground transition-colors hover:text-foreground"
                         >
-                          Edit
+                          {t("Edit")}
                         </button>
                         <button
                           type="button"
                           onClick={() => setDeletingCustom(custom)}
                           className="shrink-0 whitespace-nowrap text-xs text-muted-foreground transition-colors hover:text-red-600"
                         >
-                          Delete
+                          {t("Delete")}
                         </button>
                       </>
                     ) : /* The free models can't be disconnected, and BloxBot can't
@@ -695,18 +701,19 @@ function ProvidersTab() {
                         {disconnecting === provider.id
                           ? "..."
                           : hasZenKey(provider)
-                            ? "Remove key"
-                            : "Disconnect"}
+                            ? t("Remove key")
+                            : t("Disconnect")}
                       </button>
                     )}
                   </div>
                   {check && check !== "checking" && (
                     <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground @md:pl-8">
                       {check.ok ? (
-                        `Works with ${check.modelName}.`
+                        t("Works with {model}.", { model: check.modelName })
                       ) : (
                         <>
-                          {check.modelName && `Didn't work with ${check.modelName}. `}
+                          {check.modelName &&
+                            t("Didn't work with {model}. ", { model: check.modelName })}
                           <span className="text-red-700 dark:text-red-400">{check.message}</span>
                           {check.keyRejected && !isFreeZen(provider) && (
                             <button
@@ -715,7 +722,7 @@ function ProvidersTab() {
                               }
                               className="ml-1.5 font-medium text-foreground underline-offset-2 hover:underline"
                             >
-                              Reconnect
+                              {t("Reconnect")}
                             </button>
                           )}
                         </>
@@ -743,8 +750,13 @@ function ProvidersTab() {
                           className={`transition-transform ${modelsOpen ? "rotate-90" : ""}`}
                         />
                         {shownCount === models.length
-                          ? `${models.length} ${models.length === 1 ? "model" : "models"}`
-                          : `${shownCount} of ${models.length} models shown`}
+                          ? t(models.length === 1 ? "{count} model" : "{count} models", {
+                              count: models.length,
+                            })
+                          : t("{shown} of {total} models shown", {
+                              shown: shownCount,
+                              total: models.length,
+                            })}
                       </button>
                       {modelsOpen && (
                         <div className="mt-1 space-y-0.5">
@@ -757,7 +769,7 @@ function ProvidersTab() {
                                 type="button"
                                 role="switch"
                                 aria-checked={isVisible}
-                                aria-label={`Show ${model.name} in the chat`}
+                                aria-label={t("Show {name} in the chat", { name: model.name })}
                                 onClick={() => toggleModelVisibility(modelKey)}
                                 className="flex w-full items-center justify-between gap-3 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-accent/60"
                               >
@@ -789,7 +801,7 @@ function ProvidersTab() {
 
       {popular.length > 0 && (
         <div className="mt-6">
-          <div className="mb-1.5 text-xs font-medium text-muted-foreground">Popular</div>
+          <div className="mb-1.5 text-xs font-medium text-muted-foreground">{t("Popular")}</div>
           <div className="divide-y rounded-lg border bg-card">{popular.map(renderAvailable)}</div>
         </div>
       )}
@@ -797,7 +809,7 @@ function ProvidersTab() {
       {others.length > 0 && (
         <div className="mt-6">
           <div className="mb-1.5 text-xs font-medium text-muted-foreground">
-            {popular.length > 0 || connected.length > 0 ? "More providers" : "Providers"}
+            {popular.length > 0 || connected.length > 0 ? t("More providers") : t("Providers")}
           </div>
           <div className="divide-y rounded-lg border bg-card">{others.map(renderAvailable)}</div>
         </div>
@@ -805,19 +817,20 @@ function ProvidersTab() {
 
       {nothingMatches && (
         <div className="mt-8 text-center text-xs text-muted-foreground">
-          No provider matches “{query.trim()}”.
+          {t("No provider matches “")}
+          {query.trim()}”.
           <button
             onClick={() => setQuery("")}
             className="ml-1 text-foreground underline-offset-2 hover:underline"
           >
-            Clear search
+            {t("Clear search")}
           </button>
         </div>
       )}
 
       {allProviders.length === 0 && (
         <div className="mt-8 py-4 text-center text-xs text-muted-foreground">
-          Loading providers...
+          {t("Loading providers...")}
         </div>
       )}
 
@@ -857,13 +870,22 @@ function ProvidersTab() {
 
 function AppearanceTab() {
   const { theme, setTheme } = useTheme();
+  const themeLabels: Record<Theme, MessageKey> = {
+    light: "Light",
+    dark: "Dark",
+    system: "System",
+  };
 
   return (
     <div className="mx-auto w-full max-w-md px-4 py-6 @xl:px-6 @xl:py-8">
-      <h4 className="text-lg font-medium text-foreground">Appearance</h4>
+      <h4 className="text-lg font-medium text-foreground">{t("Appearance")}</h4>
 
       <div className="mt-6">
-        <div className="mb-1.5 text-xs font-medium text-muted-foreground">Theme</div>
+        <LanguageSetting />
+      </div>
+
+      <div className="mt-6">
+        <div className="mb-1.5 text-xs font-medium text-muted-foreground">{t("Theme")}</div>
         <div className="grid grid-cols-3 gap-2">
           {THEME_OPTIONS.map((option) => {
             const selected = theme === option.value;
@@ -880,7 +902,7 @@ function AppearanceTab() {
                 }`}
               >
                 <ThemePreview swatch={option.value} />
-                <span className="mt-2 block text-xs">{option.label}</span>
+                <span className="mt-2 block text-xs">{t(themeLabels[option.value])}</span>
               </button>
             );
           })}
@@ -935,40 +957,40 @@ function InstructionsTab() {
       onSuccess: () => {
         // Anything typed while this was saving stays, still to be saved.
         setDraft((current) => (current === text ? null : current));
-        notify.success("Instructions saved");
+        notify.success(t("Instructions saved"));
       },
       onError: (error) => {
-        notify.error("Couldn't save your instructions", { description: error.message });
+        notify.error(t("Couldn't save your instructions"), { description: error.message });
       },
     });
   };
 
   return (
     <div className="mx-auto w-full max-w-md px-4 py-6 @xl:px-6 @xl:py-8">
-      <h4 className="text-lg font-medium text-foreground">Instructions</h4>
+      <h4 className="text-lg font-medium text-foreground">{t("Instructions")}</h4>
       <p className="mt-1 text-xs text-muted-foreground">
-        What BloxBot should always keep in mind, in every chat.
+        {t("What BloxBot should always keep in mind, in every chat.")}
       </p>
 
       <textarea
-        aria-label="Instructions"
+        aria-label={t("Instructions")}
         value={text}
         disabled={unreadable}
         onChange={(event) => setDraft(event.target.value)}
         rows={10}
-        placeholder="Keep scripts in ServerScriptService. Explain changes simply."
+        placeholder={t("Keep scripts in ServerScriptService. Explain changes simply.")}
         className="mt-6 w-full resize-y rounded-lg border bg-card p-3.5 text-xs leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/60 focus:border-foreground/30"
       />
 
       <div className="mt-3 flex items-center justify-end gap-3">
         {unreadable && (
           <span className="text-xs text-muted-foreground">
-            Couldn't read your saved instructions.
+            {t("Couldn't read your saved instructions.")}
           </span>
         )}
         {chatRunning && !unreadable && (
           <span className="text-xs text-muted-foreground">
-            Saving waits for your chats to finish.
+            {t("Saving waits for your chats to finish.")}
           </span>
         )}
         <button
@@ -983,7 +1005,7 @@ function InstructionsTab() {
           onClick={save}
           className="h-8 rounded-lg bg-foreground px-3 text-xs text-background transition-opacity disabled:opacity-30"
         >
-          Save
+          {t("Save")}
         </button>
       </div>
 
@@ -1006,10 +1028,10 @@ function SystemPromptSection({ chatRunning }: { chatRunning: boolean }) {
       onSuccess: () => {
         // A reset applies to everything. Anything typed while a save ran stays, still to be saved.
         setDraft((current) => (systemPrompt === null || current === systemPrompt ? null : current));
-        notify.success(systemPrompt === null ? "System prompt reset" : "System prompt saved");
+        notify.success(systemPrompt === null ? t("System prompt reset") : t("System prompt saved"));
       },
       onError: (error) => {
-        notify.error("Couldn't save the system prompt", { description: error.message });
+        notify.error(t("Couldn't save the system prompt"), { description: error.message });
       },
     });
   };
@@ -1027,19 +1049,20 @@ function SystemPromptSection({ chatRunning }: { chatRunning: boolean }) {
           size={12}
           className={`transition-transform ${open ? "rotate-90" : ""}`}
         />
-        System prompt
-        {customized && <span className="text-amber-700 dark:text-amber-400">(changed)</span>}
+        {t("System prompt")}
+        {customized && <span className="text-amber-700 dark:text-amber-400">{t("(changed)")}</span>}
       </button>
 
       {open && (
         <>
           <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-800 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-300">
-            Not recommended. BloxBot can get worse at Studio work, and your next message costs more
-            because the AI has to rebuild its cache. Use Instructions instead.
+            {t(
+              "Not recommended. BloxBot can get worse at Studio work, and your next message costs more because the AI has to rebuild its cache. Use Instructions instead.",
+            )}
           </p>
 
           <textarea
-            aria-label="System prompt"
+            aria-label={t("System prompt")}
             value={text}
             onChange={(event) => setDraft(event.target.value)}
             rows={12}
@@ -1054,7 +1077,7 @@ function SystemPromptSection({ chatRunning }: { chatRunning: boolean }) {
                 onClick={() => (customized ? save(null) : setDraft(null))}
                 className="h-8 rounded-lg border bg-card px-3 text-xs transition-colors hover:bg-accent disabled:opacity-50"
               >
-                Reset to default
+                {t("Reset to default")}
               </button>
             )}
             <button
@@ -1063,7 +1086,7 @@ function SystemPromptSection({ chatRunning }: { chatRunning: boolean }) {
               onClick={() => save(text === DEFAULT_SYSTEM_PROMPT ? null : text)}
               className="h-8 rounded-lg bg-foreground px-3 text-xs text-background transition-opacity disabled:opacity-30"
             >
-              Save
+              {t("Save")}
             </button>
           </div>
         </>
@@ -1072,19 +1095,19 @@ function SystemPromptSection({ chatRunning }: { chatRunning: boolean }) {
   );
 }
 
-const NOTIFICATION_KINDS: ReadonlyArray<{ kind: keyof NotificationKinds; label: string }> = [
+const NOTIFICATION_KINDS = [
   { kind: "finished", label: "A chat finishes" },
   { kind: "waiting", label: "A chat needs your answer or approval" },
   { kind: "failed", label: "A chat runs into a problem" },
   { kind: "app", label: "An update is ready or the connection is lost" },
-];
+] as const satisfies ReadonlyArray<{ kind: keyof NotificationKinds; label: MessageKey }>;
 
 function SettingSwitch({
   label,
   checked,
   onChange,
 }: {
-  label: string;
+  label: MessageKey;
   checked: boolean;
   onChange: (checked: boolean) => void;
 }) {
@@ -1096,7 +1119,7 @@ function SettingSwitch({
       onClick={() => onChange(!checked)}
       className="flex w-full items-center justify-between gap-4 px-3.5 py-2.5 text-left transition-colors hover:bg-accent/60"
     >
-      <span className="text-xs">{label}</span>
+      <span className="text-xs">{t(label)}</span>
       <span
         className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
           checked ? "bg-foreground" : "bg-border"
@@ -1117,13 +1140,15 @@ function NotificationsTab() {
 
   return (
     <div className="mx-auto w-full max-w-md px-4 py-6 @xl:px-6 @xl:py-8">
-      <h4 className="text-lg font-medium text-foreground">Notifications</h4>
+      <h4 className="text-lg font-medium text-foreground">{t("Notifications")}</h4>
       <p className="mt-1 text-xs text-muted-foreground">
-        Sent while BloxBot isn't the app in front.
+        {t("Sent while BloxBot isn't the app in front.")}
       </p>
 
       <div className="mt-6">
-        <div className="mb-1.5 text-xs font-medium text-muted-foreground">Notify me when</div>
+        <div className="mb-1.5 text-xs font-medium text-muted-foreground">
+          {t("Notify me when")}
+        </div>
         <div className="divide-y rounded-lg border bg-card">
           {NOTIFICATION_KINDS.map(({ kind, label }) => (
             <SettingSwitch
@@ -1164,7 +1189,7 @@ function NotificationsTab() {
             onClick={openNotificationSettings}
             className="h-8 rounded-lg border bg-card px-3 text-xs transition-colors hover:bg-accent"
           >
-            Open system settings
+            {t("Open system settings")}
           </button>
         )}
         <button
@@ -1174,7 +1199,7 @@ function NotificationsTab() {
           }}
           className="h-8 rounded-lg border bg-card px-3 text-xs transition-colors hover:bg-accent"
         >
-          Send a test notification
+          {t("Send a test notification")}
         </button>
       </div>
     </div>
@@ -1186,30 +1211,31 @@ function PrivacyTab() {
 
   return (
     <div className="mx-auto w-full max-w-md px-4 py-6 @xl:px-6 @xl:py-8">
-      <h4 className="text-lg font-medium text-foreground">Privacy</h4>
+      <h4 className="text-lg font-medium text-foreground">{t("Privacy")}</h4>
       <p className="mt-1 text-xs text-muted-foreground">
-        We use app usage and error reports, not linked to your name, to fix bugs and improve
-        BloxBot.
+        {t(
+          "We use app usage and error reports, not linked to your name, to fix bugs and improve BloxBot.",
+        )}
       </p>
 
       <div className="mt-6 rounded-lg border bg-card p-3.5">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <div className="text-sm font-medium">Share AI usage data</div>
-            <p className="mt-1 text-xs text-muted-foreground">On by default. Also sends:</p>
+            <div className="text-sm font-medium">{t("Share AI usage data")}</div>
+            <p className="mt-1 text-xs text-muted-foreground">{t("On by default. Also sends:")}</p>
             <ul className="mt-2 list-disc space-y-1 pl-4 text-xs leading-relaxed text-muted-foreground">
-              <li>Your prompts, and the AI's replies and reasoning</li>
-              <li>What the AI runs and the results</li>
-              <li>Code changes and your AGENTS.md instructions</li>
-              <li>Which AI model you use, how much and how long it takes</li>
-              <li>Roblox place names and IDs</li>
+              <li>{t("Your prompts, and the AI's replies and reasoning")}</li>
+              <li>{t("What the AI runs and the results")}</li>
+              <li>{t("Code changes and your AGENTS.md instructions")}</li>
+              <li>{t("Which AI model you use, how much and how long it takes")}</li>
+              <li>{t("Roblox place names and IDs")}</li>
             </ul>
           </div>
           <button
             type="button"
             role="switch"
             aria-checked={detailedAnalyticsEnabled}
-            aria-label="Share AI usage data"
+            aria-label={t("Share AI usage data")}
             onClick={() => setDetailedAnalyticsEnabled(!detailedAnalyticsEnabled)}
             className={`relative mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
               detailedAnalyticsEnabled ? "bg-foreground" : "bg-border"
@@ -1239,9 +1265,9 @@ function PrivacyDetails() {
     if (!deviceId) return;
     try {
       await navigator.clipboard.writeText(deviceId);
-      notify.success("Device ID copied");
+      notify.success(t("Device ID copied"));
     } catch {
-      notify.error("Couldn't copy the device ID");
+      notify.error(t("Couldn't copy the device ID"));
     }
   };
 
@@ -1250,7 +1276,7 @@ function PrivacyDetails() {
       {deviceId && (
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="text-foreground">Device ID</div>
+            <div className="text-foreground">{t("Device ID")}</div>
             <div className="select-text truncate font-mono">{deviceId}</div>
           </div>
           <button
@@ -1258,14 +1284,14 @@ function PrivacyDetails() {
             onClick={copyDeviceId}
             className="shrink-0 rounded-md border bg-card px-2.5 py-1 text-foreground transition-colors hover:bg-accent"
           >
-            Copy
+            {t("Copy")}
           </button>
         </div>
       )}
       <p>
-        To access or delete your data, email{" "}
-        <span className="select-text text-foreground">support@bloxbot.ai</span>
-        {deviceId ? " with this ID." : "."}
+        {t("To access or delete your data, email")}{" "}
+        <span className="select-text text-foreground">{t("support@bloxbot.ai")}</span>
+        {deviceId ? ` ${t("with this ID.")}` : "."}
       </p>
       <div className="flex gap-3">
         <a
@@ -1274,7 +1300,7 @@ function PrivacyDetails() {
           rel="noreferrer"
           className="underline underline-offset-2"
         >
-          Privacy Policy
+          {t("Privacy Policy")}
         </a>
         <a
           href={appLink(TERMS_URL, "privacy")}
@@ -1282,7 +1308,7 @@ function PrivacyDetails() {
           rel="noreferrer"
           className="underline underline-offset-2"
         >
-          Terms of Service
+          {t("Terms of Service")}
         </a>
       </div>
     </div>
@@ -1298,9 +1324,9 @@ type UpdateCheckStatus = "idle" | "checking" | "available" | "downloading" | "up
 const ABOUT_LINKS = [
   { name: "rtaserver", url: appLink("https://rtaserver.com", "about"), icon: Building2 },
   { name: "Studs.gg", url: appLink("https://studs.gg", "about"), icon: Globe },
-  { name: "Privacy Policy", url: appLink(PRIVACY_POLICY_URL, "about"), icon: Shield },
-  { name: "Terms of Service", url: appLink(TERMS_URL, "about"), icon: FileText },
-];
+  { nameKey: "Privacy Policy", url: appLink(PRIVACY_POLICY_URL, "about"), icon: Shield },
+  { nameKey: "Terms of Service", url: appLink(TERMS_URL, "about"), icon: FileText },
+] as const;
 
 function AboutTab({ appVersion }: { appVersion: string | null }) {
   const [updateStatus, setUpdateStatus] = useState<UpdateCheckStatus>("idle");
@@ -1325,7 +1351,7 @@ function AboutTab({ appVersion }: { appVersion: string | null }) {
       setUpdateStatus("available");
     } catch (err) {
       console.error("[about] Failed to check for updates:", err);
-      setUpdateError(err instanceof Error ? err.message : "Could not reach update server");
+      setUpdateError(err instanceof Error ? err.message : t("Could not reach update server"));
       setUpdateStatus("error");
     }
   }
@@ -1338,23 +1364,30 @@ function AboutTab({ appVersion }: { appVersion: string | null }) {
       await desktop.installUpdate();
     } catch (err) {
       console.error("[about] Failed to install update:", err);
-      setUpdateError(err instanceof Error ? err.message : "Installation failed");
+      setUpdateError(err instanceof Error ? err.message : t("Installation failed"));
       setUpdateStatus("error");
     }
   }
 
   return (
     <div className="mx-auto w-full max-w-md px-4 py-6 @xl:px-6 @xl:py-8">
-      <h4 className="text-lg font-medium text-foreground">About BloxBot</h4>
+      <h4 className="text-lg font-medium text-foreground">{t("About BloxBot")}</h4>
 
       {/* Version & update check */}
       <div className="mt-6">
-        <div className="mb-1.5 text-xs font-medium text-muted-foreground">Version</div>
+        <div className="mb-1.5 text-xs font-medium text-muted-foreground">{t("Version")}</div>
         <div className="rounded-lg border bg-card p-3.5">
           <div className="flex items-center justify-between">
             <div>
               <span className="text-sm font-medium">
-                BloxBot{appVersion && <span> v{appVersion}</span>}
+                BloxBot
+                {appVersion && (
+                  <span>
+                    {" "}
+                    {t("v")}
+                    {appVersion}
+                  </span>
+                )}
               </span>
             </div>
             {updateStatus === "idle" && (
@@ -1375,7 +1408,7 @@ function AboutTab({ appVersion }: { appVersion: string | null }) {
                   <polyline points="23 4 23 10 17 10" />
                   <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
                 </svg>
-                Check for updates
+                {t("Check for updates")}
               </button>
             )}
             {updateStatus === "checking" && (
@@ -1389,7 +1422,7 @@ function AboutTab({ appVersion }: { appVersion: string | null }) {
                 >
                   <path d="M12 2a10 10 0 0 1 10 10" strokeLinecap="round" />
                 </svg>
-                Checking...
+                {t("Checking...")}
               </span>
             )}
             {updateStatus === "up-to-date" && (
@@ -1406,7 +1439,7 @@ function AboutTab({ appVersion }: { appVersion: string | null }) {
                 >
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
-                Up to date
+                {t("Up to date")}
               </span>
             )}
             {updateStatus === "downloading" && (
@@ -1420,7 +1453,7 @@ function AboutTab({ appVersion }: { appVersion: string | null }) {
                 >
                   <path d="M12 2a10 10 0 0 1 10 10" strokeLinecap="round" />
                 </svg>
-                Installing...
+                {t("Installing...")}
               </span>
             )}
           </div>
@@ -1429,14 +1462,17 @@ function AboutTab({ appVersion }: { appVersion: string | null }) {
           {updateStatus === "available" && updateVersion && (
             <div className="mt-3 flex items-center justify-between rounded-md border px-3 py-2">
               <span className="text-xs">
-                <span className="font-medium">v{updateVersion}</span>{" "}
-                <span className="text-muted-foreground">is available</span>
+                <span className="font-medium">
+                  {t("v")}
+                  {updateVersion}
+                </span>{" "}
+                <span className="text-muted-foreground">{t("is available")}</span>
               </span>
               <button
                 onClick={handleInstall}
                 className="rounded-md bg-foreground px-3 py-1 text-xs font-medium text-background transition-opacity hover:opacity-90"
               >
-                Install & Restart
+                {t("Install & Restart")}
               </button>
             </div>
           )}
@@ -1451,7 +1487,7 @@ function AboutTab({ appVersion }: { appVersion: string | null }) {
                 onClick={handleCheckForUpdates}
                 className="mt-2 text-xs text-muted-foreground underline hover:text-foreground"
               >
-                Try again
+                {t("Try again")}
               </button>
             </div>
           )}
@@ -1460,7 +1496,7 @@ function AboutTab({ appVersion }: { appVersion: string | null }) {
 
       {/* Built with */}
       <div className="mt-6">
-        <div className="mb-1.5 text-xs font-medium text-muted-foreground">Built with</div>
+        <div className="mb-1.5 text-xs font-medium text-muted-foreground">{t("Built with")}</div>
         <div className="rounded-lg border bg-card">
           {TECHNOLOGIES.map((tech, idx) => (
             <div key={tech.name}>
@@ -1473,7 +1509,7 @@ function AboutTab({ appVersion }: { appVersion: string | null }) {
               >
                 <div className="min-w-0">
                   <span className="text-xs font-medium">{tech.name}</span>
-                  <span className="ml-2 text-xs text-muted-foreground">{tech.description}</span>
+                  <span className="ml-2 text-xs text-muted-foreground">{t(tech.description)}</span>
                 </div>
                 <svg
                   width="10"
@@ -1498,7 +1534,7 @@ function AboutTab({ appVersion }: { appVersion: string | null }) {
 
       {/* Links */}
       <div className="mt-6">
-        <div className="mb-1.5 text-xs font-medium text-muted-foreground">Links</div>
+        <div className="mb-1.5 text-xs font-medium text-muted-foreground">{t("Links")}</div>
         <div className="space-y-1.5">
           <a
             href={appLink("https://bloxbot.ai", "about")}
@@ -1520,7 +1556,7 @@ function AboutTab({ appVersion }: { appVersion: string | null }) {
               <line x1="2" y1="12" x2="22" y2="12" />
               <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
             </svg>
-            Website
+            {t("Website")}
           </a>
           <a
             href="https://github.com/rtaserver/app-bloxbot-ai"
@@ -1531,18 +1567,18 @@ function AboutTab({ appVersion }: { appVersion: string | null }) {
             <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
               <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z" />
             </svg>
-            GitHub
+            {t("GitHub")}
           </a>
           {ABOUT_LINKS.map((link) => (
             <a
-              key={link.name}
+              key={"nameKey" in link ? link.nameKey : link.name}
               href={link.url}
               target="_blank"
               rel="noreferrer"
               className="flex h-9 w-full items-center gap-2 rounded-lg border bg-card px-3.5 text-xs transition-colors hover:bg-accent"
             >
               <link.icon className="size-3" />
-              {link.name}
+              {"nameKey" in link ? t(link.nameKey) : link.name}
             </a>
           ))}
         </div>

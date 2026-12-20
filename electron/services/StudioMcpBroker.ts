@@ -17,6 +17,7 @@ import { access } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { Context, Data, Effect, Layer, Schedule } from "effect";
 
+import { t } from "../../src/lib/i18n/messages";
 import type { StudioMcpStatus } from "../../src/types/desktop";
 import {
   resolveStudioMcpHelper,
@@ -47,8 +48,15 @@ export class StudioMcpHelperMissingError extends Data.TaggedError("StudioMcpHelp
 
 /** Says what to do about a missing helper, and where it was looked for. */
 export function describeMissingHelper(searched: readonly string[]): string {
-  const where = searched.length > 0 ? ` Searched: ${searched.join("; ")}` : "";
-  return `Roblox Studio's MCP helper (StudioMCP.exe) is missing. Open Roblox Studio once so it installs its MCP helper, or update Studio.${where}`;
+  if (searched.length === 0) {
+    return t(
+      "Roblox Studio's MCP helper (StudioMCP.exe) is missing. Open Roblox Studio once so it installs its MCP helper, or update Studio.",
+    );
+  }
+  return t(
+    "Roblox Studio's MCP helper (StudioMCP.exe) is missing. Open Roblox Studio once so it installs its MCP helper, or update Studio. Searched: {folders}",
+    { folders: searched.join("; ") },
+  );
 }
 
 /** The helper started but the MCP connection failed. Carries its stderr and exit status. */
@@ -136,7 +144,7 @@ class SdkStudioMcpUpstream implements StudioMcpUpstream {
     if (!executable) throw new Error("Studio MCP command is empty");
     if (installPath && !(await exists(installPath))) {
       throw new StudioMcpNotInstalledError({
-        message: `Studio MCP helper not found at ${installPath}`,
+        message: t("Studio MCP helper not found at {path}", { path: installPath }),
       });
     }
     if (source) process.stderr.write(`[studio-mcp] starting helper source=${source}\n`);
@@ -408,7 +416,7 @@ export function runStudioMcpStartup(
           if (failure.reason === "not_installed") return;
           options.onFailure?.(
             new StudioMcpBrokerError({
-              message: "Failed to connect to Studio MCP at startup",
+              message: t("Failed to connect to Studio MCP at startup"),
               cause: failure.cause,
             }),
           );
@@ -520,7 +528,7 @@ export async function startStudioMcpBroker(
     callTool: (name, args, options) =>
       Effect.tryPromise({
         try: () => upstream.callTool(name, args, options),
-        catch: (cause) => new StudioMcpBrokerError({ message: "Studio MCP call failed", cause }),
+        catch: (cause) => new StudioMcpBrokerError({ message: t("Studio MCP call failed"), cause }),
       }),
     status: Effect.sync(() => upstream.status?.() ?? { state: "connected" }),
     close: async () => {
@@ -559,7 +567,9 @@ export function makeStudioMcpBrokerLayer(options: StudioMcpBrokerOptions) {
         catch: (cause) => {
           const reason = workspaceFailureReason(cause);
           return new StudioMcpBrokerError({
-            message: `Failed to create the BloxBot workspace${reason ? ` (reason: ${reason})` : ""}`,
+            message: reason
+              ? t("Failed to create the BloxBot workspace (reason: {reason})", { reason })
+              : t("Failed to create the BloxBot workspace"),
             cause,
           });
         },
@@ -579,7 +589,7 @@ export function makeStudioMcpBrokerLayer(options: StudioMcpBrokerOptions) {
         Effect.tryPromise({
           try: () => startStudioMcpBroker(connection),
           catch: (cause) =>
-            new StudioMcpBrokerError({ message: "Failed to start Studio MCP broker", cause }),
+            new StudioMcpBrokerError({ message: t("Failed to start Studio MCP broker"), cause }),
         }),
         (resource) => Effect.promise(() => resource.close()),
       );
