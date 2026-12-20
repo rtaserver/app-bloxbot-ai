@@ -237,7 +237,7 @@ function customProviderFromEntry(id: string, entry: JsonRecord): CustomProvider 
     id,
     name: typeof entry.name === "string" && entry.name.trim() ? entry.name : id,
     baseURL: typeof settings.baseURL === "string" ? settings.baseURL : "",
-    model: models[0] ?? "",
+    models,
   };
 }
 
@@ -305,12 +305,12 @@ export function saveCustomProvider(
     name: clean.name,
     package: CUSTOM_PROVIDER_PACKAGE,
     settings: { ...settings, baseURL: clean.baseURL },
-    models: { [clean.model]: { name: clean.model } },
+    models: Object.fromEntries(clean.models.map((model) => [model, { name: model }])),
   };
 
   return {
     contents: JSON.stringify(config, null, 2),
-    provider: { id, name: clean.name, baseURL: clean.baseURL, model: clean.model },
+    provider: { id, name: clean.name, baseURL: clean.baseURL, models: clean.models },
   };
 }
 

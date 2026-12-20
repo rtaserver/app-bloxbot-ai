@@ -20,7 +20,7 @@ const existing: CustomProvider = {
   id: "custom-my-ai",
   name: "My AI",
   baseURL: "https://api.example.com/v1",
-  model: "model-one",
+  models: ["model-one"],
 };
 
 describe("CustomProviderDialog", () => {
@@ -28,7 +28,7 @@ describe("CustomProviderDialog", () => {
     vi.clearAllMocks();
   });
 
-  it("adds a custom provider with a name, base URL, key, and model", async () => {
+  it("adds a custom provider with a name, base URL, key, and models", async () => {
     saveCustomProvider.mockResolvedValue(existing);
     const onSaved = vi.fn();
     render(<CustomProviderDialog onClose={() => {}} onSaved={onSaved} />);
@@ -38,16 +38,40 @@ describe("CustomProviderDialog", () => {
       target: { value: "https://api.example.com/v1" },
     });
     fireEvent.change(screen.getByLabelText("API Key"), { target: { value: "sk-test" } });
-    fireEvent.change(screen.getByLabelText("Model"), { target: { value: "model-one" } });
+    fireEvent.change(screen.getByLabelText("Model 1"), { target: { value: "model-one" } });
     fireEvent.click(screen.getByRole("button", { name: "Add provider" }));
 
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith(existing));
     expect(saveCustomProvider).toHaveBeenCalledWith({
       name: "My AI",
       baseURL: "https://api.example.com/v1",
-      model: "model-one",
+      models: ["model-one"],
       apiKey: "sk-test",
     });
+  });
+
+  it("lets one provider have several models", async () => {
+    saveCustomProvider.mockResolvedValue(existing);
+    const onSaved = vi.fn();
+    render(<CustomProviderDialog onClose={() => {}} onSaved={onSaved} />);
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "My AI" } });
+    fireEvent.change(screen.getByLabelText("Base URL"), {
+      target: { value: "https://api.example.com/v1" },
+    });
+    fireEvent.change(screen.getByLabelText("API Key"), { target: { value: "sk-test" } });
+    fireEvent.change(screen.getByLabelText("Model 1"), { target: { value: "model-one" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add model" }));
+    fireEvent.change(screen.getByLabelText("Model 2"), { target: { value: "model-two" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add model" }));
+    fireEvent.change(screen.getByLabelText("Model 3"), { target: { value: "model-three" } });
+    fireEvent.click(screen.getByRole("button", { name: "Remove model 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add provider" }));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith(existing));
+    expect(saveCustomProvider).toHaveBeenCalledWith(
+      expect.objectContaining({ models: ["model-one", "model-three"] }),
+    );
   });
 
   it("shows why a save failed and keeps the dialog open", async () => {
@@ -59,7 +83,7 @@ describe("CustomProviderDialog", () => {
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "My AI" } });
     fireEvent.change(screen.getByLabelText("Base URL"), { target: { value: "ftp://example.com" } });
     fireEvent.change(screen.getByLabelText("API Key"), { target: { value: "sk-test" } });
-    fireEvent.change(screen.getByLabelText("Model"), { target: { value: "model-one" } });
+    fireEvent.change(screen.getByLabelText("Model 1"), { target: { value: "model-one" } });
     fireEvent.click(screen.getByRole("button", { name: "Add provider" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Use an HTTP or HTTPS base URL");
@@ -75,7 +99,7 @@ describe("CustomProviderDialog", () => {
 
     expect(screen.getByLabelText("Name")).toHaveValue("My AI");
     expect(screen.getByLabelText("Base URL")).toHaveValue("https://api.example.com/v1");
-    expect(screen.getByLabelText("Model")).toHaveValue("model-one");
+    expect(screen.getByLabelText("Model 1")).toHaveValue("model-one");
     expect(screen.getByLabelText("API Key (optional)")).toHaveValue("");
 
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Renamed AI" } });
@@ -86,7 +110,7 @@ describe("CustomProviderDialog", () => {
       id: "custom-my-ai",
       name: "Renamed AI",
       baseURL: "https://api.example.com/v1",
-      model: "model-one",
+      models: ["model-one"],
       apiKey: "",
     });
   });

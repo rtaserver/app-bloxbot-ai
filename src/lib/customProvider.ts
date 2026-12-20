@@ -8,12 +8,14 @@ import { Schema } from "effect";
 export const CUSTOM_PROVIDER_PACKAGE = "@opencode/ai/providers/openai-compatible";
 export const CUSTOM_PROVIDER_ID_PREFIX = "custom-";
 
+const ModelIDs = Schema.mutable(Schema.Array(Schema.String));
+
 export const CustomProviderSchema = Schema.mutable(
   Schema.Struct({
     id: Schema.String,
     name: Schema.String,
     baseURL: Schema.String,
-    model: Schema.String,
+    models: ModelIDs,
   }),
 );
 
@@ -24,7 +26,7 @@ export const CustomProviderInputSchema = Schema.mutable(
     id: Schema.optional(Schema.String),
     name: Schema.String,
     baseURL: Schema.String,
-    model: Schema.String,
+    models: ModelIDs,
   }),
 );
 
@@ -70,7 +72,7 @@ export function cleanCustomProviderInput(input: CustomProviderInput): {
   id?: string;
   name: string;
   baseURL: string;
-  model: string;
+  models: string[];
 } {
   const name = input.name.trim();
   if (!name) throw new Error("Enter a name");
@@ -80,15 +82,18 @@ export function cleanCustomProviderInput(input: CustomProviderInput): {
   const baseURL = normalizeProviderBaseUrl(input.baseURL);
   if (baseURL === null) throw new Error("Enter a base URL");
 
-  const model = input.model.trim();
-  if (!model) throw new Error("Enter a model name");
-  if (model.length > 200) throw new Error("Model name must be 200 characters or fewer");
-  if (hasControlCharacter(model) || FORBIDDEN_KEYS.has(model)) {
-    throw new Error("Model name contains invalid characters");
+  // Empty rows are just the form's spare inputs; the same model twice is one model.
+  const models = [...new Set(input.models.map((model) => model.trim()).filter(Boolean))];
+  if (models.length === 0) throw new Error("Enter at least one model");
+  for (const model of models) {
+    if (model.length > 200) throw new Error("Model name must be 200 characters or fewer");
+    if (hasControlCharacter(model) || FORBIDDEN_KEYS.has(model)) {
+      throw new Error("Model name contains invalid characters");
+    }
   }
 
   const id = input.id?.trim() || undefined;
   if (id !== undefined && !isValidProviderId(id)) throw new Error("Provider ID is invalid");
 
-  return { ...(id !== undefined ? { id } : {}), name, baseURL, model };
+  return { ...(id !== undefined ? { id } : {}), name, baseURL, models };
 }

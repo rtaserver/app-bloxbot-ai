@@ -1,4 +1,4 @@
-import { Loader2, X } from "lucide-react";
+import { Loader2, Plus, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   useRemoveCustomProvider,
@@ -18,7 +18,7 @@ function CustomProviderDialog({ provider, onClose, onSaved }: CustomProviderDial
   const [name, setName] = useState(provider?.name ?? "");
   const [baseURL, setBaseURL] = useState(provider?.baseURL ?? "");
   const [apiKey, setApiKey] = useState("");
-  const [model, setModel] = useState(provider?.model ?? "");
+  const [models, setModels] = useState<string[]>(provider?.models ?? [""]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -40,6 +40,19 @@ function CustomProviderDialog({ provider, onClose, onSaved }: CustomProviderDial
     };
   }, [onClose, saving]);
 
+  function updateModel(index: number, value: string) {
+    setModels((current) => current.map((model, i) => (i === index ? value : model)));
+    setError(null);
+  }
+
+  function addModel() {
+    setModels((current) => [...current, ""]);
+  }
+
+  function removeModel(index: number) {
+    setModels((current) => (current.length > 1 ? current.filter((_, i) => i !== index) : current));
+  }
+
   async function submit() {
     if (saving) return;
     setError(null);
@@ -49,7 +62,7 @@ function CustomProviderDialog({ provider, onClose, onSaved }: CustomProviderDial
         ...(provider ? { id: provider.id } : {}),
         name,
         baseURL,
-        model,
+        models,
         apiKey,
       });
       onSaved(saved);
@@ -175,23 +188,41 @@ function CustomProviderDialog({ provider, onClose, onSaved }: CustomProviderDial
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="custom-provider-model" className="block text-xs text-muted-foreground">
-              Model
-            </label>
-            <input
-              id="custom-provider-model"
-              type="text"
-              value={model}
-              onChange={(e) => {
-                setModel(e.target.value);
-                setError(null);
-              }}
-              placeholder="Model name"
+            <span className="block text-xs text-muted-foreground">Models</span>
+            {models.map((model, index) => (
+              <div key={index} className="flex items-center gap-1">
+                <input
+                  type="text"
+                  value={model}
+                  onChange={(e) => updateModel(index, e.target.value)}
+                  aria-label={`Model ${index + 1}`}
+                  placeholder="Model name"
+                  disabled={saving}
+                  className="h-8 w-full rounded-md border bg-transparent px-2 font-mono text-xs placeholder:text-muted-foreground/40 focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50"
+                />
+                <button
+                  type="button"
+                  onClick={() => removeModel(index)}
+                  disabled={saving || models.length === 1}
+                  aria-label={`Remove model ${index + 1}`}
+                  title="Remove model"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={addModel}
               disabled={saving}
-              className="h-8 w-full rounded-md border bg-transparent px-2 font-mono text-xs placeholder:text-muted-foreground/40 focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50"
-            />
+              className="inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add model
+            </button>
             <span className="block text-xs leading-relaxed text-muted-foreground">
-              The model ID from your provider&apos;s API.
+              Model IDs from your provider&apos;s API. Add one row for each model you want to use.
             </span>
           </div>
 

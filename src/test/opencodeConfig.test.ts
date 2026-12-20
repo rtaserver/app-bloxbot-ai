@@ -81,7 +81,7 @@ describe("OpenCode configuration", () => {
     const input = {
       name: "  My AI  ",
       baseURL: "https://api.example.com/v1/",
-      model: "  model-one  ",
+      models: ["  model-one  "],
     };
 
     it("keeps configured providers when BloxBot rewrites its config", () => {
@@ -97,14 +97,14 @@ describe("OpenCode configuration", () => {
       expect(createOpenCodeConfig(broker, null, null, {})).not.toHaveProperty("providers");
     });
 
-    it("adds a custom provider with an OpenAI-compatible package, endpoint, and model", () => {
+    it("adds a custom provider with an OpenAI-compatible package, endpoint, and models", () => {
       const result = saveCustomProvider("{}", input);
 
       expect(result.provider).toEqual({
         id: "custom-my-ai",
         name: "My AI",
         baseURL: "https://api.example.com/v1",
-        model: "model-one",
+        models: ["model-one"],
       });
       expect(JSON.parse(result.contents)).toEqual({
         providers: {
@@ -119,11 +119,25 @@ describe("OpenCode configuration", () => {
       expect(customProviders(result.contents)).toEqual([result.provider]);
     });
 
+    it("keeps every model of a custom provider, once each", () => {
+      const result = saveCustomProvider("{}", {
+        ...input,
+        models: ["model-one", "  model-two  ", "model-one"],
+      });
+
+      expect(result.provider.models).toEqual(["model-one", "model-two"]);
+      expect(JSON.parse(result.contents).providers["custom-my-ai"].models).toEqual({
+        "model-one": { name: "model-one" },
+        "model-two": { name: "model-two" },
+      });
+      expect(customProviders(result.contents)).toEqual([result.provider]);
+    });
+
     it("gives a second provider with the same name its own ID and keeps both", () => {
       const first = saveCustomProvider("{}", input);
       const second = saveCustomProvider(first.contents, {
         ...input,
-        model: "model-two",
+        models: ["model-two"],
       });
 
       expect(second.provider.id).toBe("custom-my-ai-2");
@@ -147,14 +161,14 @@ describe("OpenCode configuration", () => {
         id: "custom-my-ai",
         name: "Renamed AI",
         baseURL: "https://api.other.test/v2",
-        model: "model-two",
+        models: ["model-two"],
       });
 
       expect(updated.provider).toEqual({
         id: "custom-my-ai",
         name: "Renamed AI",
         baseURL: "https://api.other.test/v2",
-        model: "model-two",
+        models: ["model-two"],
       });
       expect(JSON.parse(updated.contents).providers["custom-my-ai"]).toMatchObject({
         name: "Renamed AI",
@@ -207,8 +221,9 @@ describe("OpenCode configuration", () => {
       [{ ...input, baseURL: "" }, "Enter a base URL"],
       [{ ...input, baseURL: "file:///tmp/model" }, "Use an HTTP or HTTPS base URL"],
       [{ ...input, baseURL: "https://user:pass@example.com/v1" }, "Use an HTTP or HTTPS base URL"],
-      [{ ...input, model: "" }, "Enter a model name"],
-      [{ ...input, model: "constructor" }, "Model name contains invalid characters"],
+      [{ ...input, models: [] }, "Enter at least one model"],
+      [{ ...input, models: ["   "] }, "Enter at least one model"],
+      [{ ...input, models: ["constructor"] }, "Model name contains invalid characters"],
     ])("rejects invalid custom provider input %j", (bad, message) => {
       expect(() => saveCustomProvider("{}", bad)).toThrow(message);
     });

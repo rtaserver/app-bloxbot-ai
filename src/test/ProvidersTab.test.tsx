@@ -17,7 +17,7 @@ const custom = {
   id: "custom-my-ai",
   name: "My AI",
   baseURL: "https://api.example.com/v1",
-  model: "model-one",
+  models: ["model-one"],
 };
 
 vi.mock("@/hooks/useProviders", () => ({

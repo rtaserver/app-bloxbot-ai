@@ -119,7 +119,7 @@ export function useSaveCustomProvider() {
                 id: previous.id,
                 name: previous.name,
                 baseURL: previous.baseURL,
-                model: previous.model,
+                models: previous.models,
               });
             } else {
               await desktop.removeCustomProvider(saved.id);

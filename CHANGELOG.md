@@ -9,7 +9,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ### Added
 
-- Add custom providers in Settings → Providers with a name, base URL, API key, and model.
+- Add custom providers in Settings → Providers with a name, base URL, API key, and one or more models.
 
 ### Fixed
 

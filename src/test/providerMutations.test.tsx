@@ -113,7 +113,7 @@ describe("useSaveCustomProvider", () => {
     id: "custom-my-ai",
     name: "My AI",
     baseURL: "https://api.example.com/v1",
-    model: "model-one",
+    models: ["model-one"],
   };
   const providers = { all: [], connected: [], default: {} };
   const loaded = {
@@ -145,7 +145,7 @@ describe("useSaveCustomProvider", () => {
       result.current.mutateAsync({
         name: "  My AI  ",
         baseURL: "https://api.example.com/v1/",
-        model: "  model-one  ",
+        models: ["  model-one  "],
         apiKey: "  sk-test  ",
       }),
     ).resolves.toEqual(created);
@@ -153,7 +153,7 @@ describe("useSaveCustomProvider", () => {
     expect(saveCustomProvider).toHaveBeenCalledWith({
       name: "My AI",
       baseURL: "https://api.example.com/v1",
-      model: "model-one",
+      models: ["model-one"],
     });
     expect(saveCustomProvider.mock.invocationCallOrder[0]).toBeLessThan(
       client.instance.dispose.mock.invocationCallOrder[0],
@@ -246,7 +246,7 @@ describe("useSaveCustomProvider", () => {
       id: "custom-my-ai",
       name: "Old AI",
       baseURL: "https://old.example.com/v1",
-      model: "old-model",
+      models: ["old-model"],
     };
     getCustomProviders.mockResolvedValue([previous]);
     client.provider.list.mockResolvedValue({ data: loaded });
@@ -262,13 +262,13 @@ describe("useSaveCustomProvider", () => {
       id: "custom-my-ai",
       name: "New AI",
       baseURL: created.baseURL,
-      model: created.model,
+      models: created.models,
     });
     expect(saveCustomProvider).toHaveBeenNthCalledWith(2, {
       id: previous.id,
       name: previous.name,
       baseURL: previous.baseURL,
-      model: previous.model,
+      models: previous.models,
     });
     expect(removeCustomProvider).not.toHaveBeenCalled();
   });
@@ -278,7 +278,7 @@ describe("useSaveCustomProvider", () => {
       id: "custom-my-ai",
       name: "My AI",
       baseURL: "https://api.example.com/v1",
-      model: "model-one",
+      models: ["model-one"],
     };
     const updated = { ...previous, name: "Renamed AI" };
     getCustomProviders.mockResolvedValue([previous]);
@@ -292,7 +292,7 @@ describe("useSaveCustomProvider", () => {
         id: previous.id,
         name: "Renamed AI",
         baseURL: previous.baseURL,
-        model: previous.model,
+        models: previous.models,
         apiKey: "",
       }),
     ).resolves.toEqual(updated);
@@ -300,7 +300,7 @@ describe("useSaveCustomProvider", () => {
       id: previous.id,
       name: "Renamed AI",
       baseURL: previous.baseURL,
-      model: previous.model,
+      models: previous.models,
     });
     expect(client.auth.set).not.toHaveBeenCalled();
     expect(client.instance.dispose).toHaveBeenCalled();
