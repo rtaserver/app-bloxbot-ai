@@ -356,7 +356,7 @@ function ProviderConnectDialog({ provider, onClose, onConnected }: ProviderConne
         role="dialog"
         aria-modal="true"
         aria-labelledby="provider-connect-title"
-        className="mx-4 w-full max-w-sm rounded-xl border bg-card p-5 shadow-lg"
+        className="mx-4 max-h-[calc(100vh-2rem)] w-full max-w-sm overflow-y-auto rounded-xl border bg-card p-5 shadow-lg"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1">
