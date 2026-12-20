@@ -15,6 +15,8 @@ export interface ModelInfo {
   providerName: string;
   status?: "alpha" | "beta" | "deprecated" | "active";
   variants?: Record<string, Record<string, unknown>>;
+  /** False for image models, which can't hold a chat. Unset when unknown. */
+  outputText?: boolean;
 }
 
 /** Provider info from the API */

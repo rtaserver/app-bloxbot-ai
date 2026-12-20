@@ -27,6 +27,7 @@ const api: DesktopApi = {
   loadConfig: () => ipcRenderer.invoke(channels.loadConfig),
   patchConfig: (patch: Partial<AppConfig>) => ipcRenderer.invoke(channels.patchConfig, patch),
   setSystemPrompt: (systemPrompt) => ipcRenderer.invoke(channels.setSystemPrompt, systemPrompt),
+  setImageModel: (imageModel) => ipcRenderer.invoke(channels.setImageModel, imageModel),
   getProviderBaseUrl: (providerID) =>
     ipcRenderer.invoke(channels.getProviderBaseUrl, providerID),
   setProviderBaseUrl: (providerID, baseURL) =>

@@ -21,6 +21,7 @@ const existing: CustomProvider = {
   name: "My AI",
   baseURL: "https://api.example.com/v1",
   models: ["model-one"],
+  imageModels: [],
 };
 
 describe("CustomProviderDialog", () => {
@@ -46,8 +47,29 @@ describe("CustomProviderDialog", () => {
       name: "My AI",
       baseURL: "https://api.example.com/v1",
       models: ["model-one"],
+      imageModels: [],
       apiKey: "sk-test",
     });
+  });
+
+  it("marks a model as an image model", async () => {
+    saveCustomProvider.mockResolvedValue(existing);
+    render(<CustomProviderDialog onClose={() => {}} onSaved={() => {}} />);
+
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "My AI" } });
+    fireEvent.change(screen.getByLabelText("Base URL"), {
+      target: { value: "https://api.example.com/v1" },
+    });
+    fireEvent.change(screen.getByLabelText("API Key"), { target: { value: "sk-test" } });
+    fireEvent.change(screen.getByLabelText("Model 1"), { target: { value: "gpt-image-2" } });
+    fireEvent.change(screen.getByLabelText("Model 1 kind"), { target: { value: "image" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add provider" }));
+
+    await waitFor(() =>
+      expect(saveCustomProvider).toHaveBeenCalledWith(
+        expect.objectContaining({ models: ["gpt-image-2"], imageModels: ["gpt-image-2"] }),
+      ),
+    );
   });
 
   it("lets one provider have several models", async () => {
@@ -111,6 +133,7 @@ describe("CustomProviderDialog", () => {
       name: "Renamed AI",
       baseURL: "https://api.example.com/v1",
       models: ["model-one"],
+      imageModels: [],
       apiKey: "",
     });
   });

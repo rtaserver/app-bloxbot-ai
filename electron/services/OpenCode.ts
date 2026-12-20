@@ -241,6 +241,7 @@ interface PreparedOpenCode {
 export interface OpenCodeOptions {
   loadSystemPrompt?: () => Effect.Effect<string | null>;
   loadBlenderServer?: () => Effect.Effect<ReturnType<typeof blenderMcpServerConfig> | null>;
+  loadImageModel?: () => Effect.Effect<string | null>;
   binaryCacheDirectory: string;
   fetchWithSystemCertificates?: OpenCodeBinaryOptions["fetchWithSystemCertificates"];
   workspace: string;
@@ -671,10 +672,11 @@ function prepareOpenCode(
     );
     const systemPrompt = options.loadSystemPrompt ? yield* options.loadSystemPrompt() : null;
     const blender = options.loadBlenderServer ? yield* options.loadBlenderServer() : null;
+    const imageModel = options.loadImageModel ? yield* options.loadImageModel() : null;
     const configFile = join(configDirectory, "opencode.json");
     const previous = yield* Effect.promise(() => readFile(configFile, "utf8").catch(() => null));
     const providers = existingProviders(previous);
-    const config = createOpenCodeConfig(broker.info, systemPrompt, blender, providers);
+    const config = createOpenCodeConfig(broker.info, systemPrompt, blender, providers, imageModel);
     yield* fileOperation(t("Failed to write the OpenCode configuration"), () =>
       writeFile(configFile, JSON.stringify(config, null, 2)),
     );

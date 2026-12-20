@@ -5,6 +5,12 @@ All notable changes to BloxBot are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Add an Image generation tab in Settings to pick the AI model BloxBot uses for images, from connected providers or a custom provider. Custom provider models can be marked as text or image models.
+
 ## [0.17.1] - 2026-12-20
 
 ### Fixed

@@ -1,5 +1,16 @@
-import { useQuery } from "@tanstack/react-query";
-import { Box, Building2, ChevronRight, FileText, Globe, Plus, Search, Shield } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  Box,
+  Building2,
+  Check,
+  ChevronRight,
+  FileText,
+  Globe,
+  Image as ImageIcon,
+  Plus,
+  Search,
+  Shield,
+} from "lucide-react";
 import posthog from "posthog-js/dist/module.full.no-external.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import CustomProviderDialog, {
@@ -21,6 +32,7 @@ import {
   useAuthMethods,
   useConnectedProviders,
   useCustomProviders,
+  useImageModels,
   useProviderList,
 } from "@/hooks/useProviders";
 import { useAnyChatBusy } from "@/hooks/useSessionStatuses";
@@ -38,6 +50,7 @@ import { connectHint, isFreeTier, providerDisplayName } from "@/lib/providerAuth
 import { checkModels, checkPreference, type ProviderCheckResult } from "@/lib/providerCheck";
 import { qk } from "@/lib/queryKeys";
 import { DEFAULT_SYSTEM_PROMPT } from "@/lib/systemPrompt";
+import { useOpenCodeClient } from "@/providers/OpenCodeClientProvider";
 import { usePreferences } from "@/providers/PreferencesProvider";
 import type { ModelInfo, ProviderInfo } from "@/types";
 import type { NotificationKinds, UpdateInfo } from "@/types/desktop";
@@ -79,6 +92,7 @@ const TECHNOLOGIES = [
 
 type SettingsTab =
   | "providers"
+  | "image"
   | "threeD"
   | "appearance"
   | "instructions"
@@ -154,6 +168,18 @@ function Settings({ onClose }: SettingsProps) {
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
               </svg>
               {t("Providers")}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("image")}
+              className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2 h-8 text-left text-sm transition-colors ${
+                tab === "image"
+                  ? "bg-accent font-medium text-foreground"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
+              }`}
+            >
+              <ImageIcon aria-hidden="true" size={13} />
+              {t("Image generation")}
             </button>
             <button
               type="button"
@@ -297,6 +323,7 @@ function Settings({ onClose }: SettingsProps) {
         {/* Content area */}
         <div className="min-h-0 min-w-0 flex-1 overflow-y-auto rounded-t-xl border-x border-t bg-background">
           {tab === "providers" && <ProvidersTab />}
+          {tab === "image" && <ImageTab />}
           {tab === "threeD" && <ThreeDToolsTab />}
           {tab === "appearance" && <AppearanceTab />}
           {tab === "instructions" && <InstructionsTab />}
@@ -859,6 +886,138 @@ function ProvidersTab() {
           onClose={() => setDeletingCustom(null)}
           onDeleted={handleCustomDeleted}
         />
+      )}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// Image Tab
+// ═══════════════════════════════════════════════════════════════════════
+
+function ImageTab() {
+  const { client } = useOpenCodeClient();
+  const queryClient = useQueryClient();
+  const providerList = useProviderList();
+  const imageModelList = useImageModels();
+  const { data: config } = useQuery<AppConfig>({ queryKey: qk.config, queryFn: loadConfig });
+  // undefined until someone picks, so the saved choice shows once the config loads.
+  const [choice, setChoice] = useState<string | null | undefined>(undefined);
+  const [adding, setAdding] = useState(false);
+  const selected = choice === undefined ? (config?.imageModel ?? null) : choice;
+
+  const imageModels = useMemo(() => {
+    const providerNames = new Map(
+      (providerList?.all ?? []).map((provider) => [provider.id, providerDisplayName(provider)]),
+    );
+    return imageModelList
+      .map((model) => ({
+        key: `${model.providerID}/${model.id}`,
+        name: model.name,
+        providerName: providerNames.get(model.providerID) ?? model.providerID,
+      }))
+      .sort((a, b) => a.providerName.localeCompare(b.providerName) || a.name.localeCompare(b.name));
+  }, [imageModelList, providerList]);
+  const missing = selected !== null && !imageModels.some((model) => model.key === selected);
+
+  async function choose(key: string | null) {
+    setChoice(key);
+    try {
+      await desktop.setImageModel(key);
+      queryClient.setQueryData<AppConfig>(qk.config, (current) =>
+        current ? { ...current, imageModel: key } : current,
+      );
+    } catch (error) {
+      // Show the saved choice again: nothing was applied.
+      setChoice(undefined);
+      notify.error(t("Couldn't save the image model"), {
+        description: error instanceof Error ? error.message : undefined,
+      });
+      return;
+    }
+    // The choice is saved at this point. A failed reload must not report it as failed.
+    try {
+      await client?.instance.dispose({}, { throwOnError: true });
+    } catch {
+      // The provider list refetch below shows whatever OpenCode has.
+    }
+    await queryClient.invalidateQueries({ queryKey: qk.providers });
+    await queryClient.invalidateQueries({ queryKey: qk.imageModels });
+  }
+
+  const row = (active: boolean) =>
+    `flex w-full items-center gap-3 border-t px-3.5 py-2.5 text-left text-xs transition-colors first:border-t-0 hover:bg-accent ${
+      active ? "bg-accent/60" : ""
+    }`;
+
+  return (
+    <div className="mx-auto w-full max-w-md px-4 py-6 @xl:px-6 @xl:py-8">
+      <h4 className="text-lg font-medium text-foreground">{t("Image generation")}</h4>
+      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+        {t(
+          "Pick the image model BloxBot uses for UI mockups and other pictures when it builds your Roblox game.",
+        )}
+      </p>
+
+      <div className="mt-4 overflow-hidden rounded-lg border bg-card">
+        <button type="button" onClick={() => void choose(null)} className={row(selected === null)}>
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium">{t("Automatic")}</span>
+            <span className="block text-muted-foreground">
+              {t("OpenCode picks the best available image model.")}
+            </span>
+          </span>
+          {selected === null && <Check className="h-3.5 w-3.5 shrink-0" />}
+        </button>
+        {imageModels.map((model) => {
+          const active = selected === model.key;
+          return (
+            <button
+              key={model.key}
+              type="button"
+              onClick={() => void choose(model.key)}
+              className={row(active)}
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium">{model.name}</span>
+                <span className="block truncate text-muted-foreground">
+                  {model.providerName} · {model.key}
+                </span>
+              </span>
+              {active && <Check className="h-3.5 w-3.5 shrink-0" />}
+            </button>
+          );
+        })}
+      </div>
+
+      {missing && (
+        <div className="mt-2 rounded-lg border border-dashed px-3.5 py-2.5 text-xs">
+          <span className="block truncate font-mono font-medium">{selected}</span>
+          <span className="block text-muted-foreground">
+            {t("This model isn't available anymore. Pick another one, or Automatic.")}
+          </span>
+        </div>
+      )}
+
+      {imageModels.length === 0 && (
+        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+          {t(
+            "No image models yet. Connect a provider that has one, or add a custom provider with an image model.",
+          )}
+        </p>
+      )}
+
+      <button
+        type="button"
+        onClick={() => setAdding(true)}
+        className="mt-4 inline-flex h-8 items-center gap-1.5 rounded-md border bg-card px-3 text-xs transition-colors hover:bg-accent"
+      >
+        <Plus className="h-3.5 w-3.5" />
+        {t("Add custom provider")}
+      </button>
+
+      {adding && (
+        <CustomProviderDialog onClose={() => setAdding(false)} onSaved={() => setAdding(false)} />
       )}
     </div>
   );

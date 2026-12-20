@@ -672,6 +672,8 @@ function ChatInput({
     const groups: Record<string, { providerName: string; models: ModelInfo[] }> = {};
     for (const model of allModels) {
       if (!connectedProviders.includes(model.providerId)) continue;
+      // Image models can't hold a chat, so they're picked in Settings instead.
+      if (model.outputText === false) continue;
       const modelKey = `${model.providerId}/${model.id}`;
       if (hiddenModels.has(modelKey)) continue;
       if (query) {

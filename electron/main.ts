@@ -66,6 +66,7 @@ import {
   saveCustomProvider,
   withBlender,
   withProviderBaseUrl,
+  withImageModel,
   withSystemPrompt,
 } from "./opencodeConfig";
 import { channels } from "./channels";
@@ -165,6 +166,11 @@ const openCodeRuntime = ManagedRuntime.make(
       loadBlenderServer: () =>
         Effect.promise(async () =>
           (await isBlenderInstalled(blenderToolsRoot())) ? blenderMcpServerConfig(blenderToolsRoot()) : null,
+        ),
+      loadImageModel: () =>
+        loadConfig.pipe(
+          Effect.map((config) => config.imageModel),
+          Effect.catchAll(() => Effect.succeed(null)),
         ),
       onStartupProgress: (progress: OpenCodeStartupProgress) => {
         if (mainWindow && !mainWindow.isDestroyed()) {
@@ -371,6 +377,33 @@ const registerIpcHandlers = Effect.sync(() => {
                 ),
               catch: (cause) =>
                 new DesktopMainError({ message: t("Failed to apply the system prompt"), cause }),
+            });
+          }),
+        );
+      }),
+    ),
+  );
+  ipcMain.handle(channels.setImageModel, (_event, input: unknown) =>
+    runMain(
+      Effect.gen(function* () {
+        const imageModel = yield* Schema.decodeUnknown(Schema.NullOr(Schema.String))(input).pipe(
+          Effect.mapError(
+            (cause) => new DesktopMainError({ message: t("Image model is invalid"), cause }),
+          ),
+        );
+        yield* configWrites.withPermits(1)(
+          Effect.gen(function* () {
+            yield* patchConfig({ imageModel });
+            // OpenCode reads this file. The renderer reloads it once this has written the change.
+            const configFile = join(openCodeConfigDirectory(), "opencode.json");
+            yield* Effect.tryPromise({
+              try: async () =>
+                writeFile(
+                  configFile,
+                  withImageModel(await readFile(configFile, "utf8"), imageModel),
+                ),
+              catch: (cause) =>
+                new DesktopMainError({ message: t("Failed to apply the image model"), cause }),
             });
           }),
         );

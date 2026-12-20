@@ -86,6 +86,7 @@ export function createOpenCodeConfig(
   systemPrompt?: string | null,
   blender?: McpLocalServer | null,
   providers?: Record<string, unknown> | null,
+  imageModel?: string | null,
 ) {
   return {
     // Keep OpenCode's standard automatic context compaction enabled for long sessions.
@@ -95,6 +96,8 @@ export function createOpenCodeConfig(
     // The chat's task list. OpenCode 2 only offers the todo tool behind this flag.
     experimental: {
       todo: true,
+      // The default model OpenCode's image tool uses when the agent doesn't pick one.
+      ...(imageModel ? { image_generate: { model: imageModel } } : {}),
     },
     mcp: {
       servers: {
@@ -223,6 +226,32 @@ export function withProviderBaseUrl(
   return JSON.stringify(config, null, 2);
 }
 
+/** The default model OpenCode's image tool uses, from opencode.json. */
+export function imageModel(contents: string): string | null {
+  const config = JSON.parse(contents) as unknown;
+  if (!isRecord(config) || !isRecord(config.experimental)) return null;
+  const value = config.experimental.image_generate;
+  return isRecord(value) && typeof value.model === "string" ? value.model : null;
+}
+
+/** Sets or clears the image tool's default model, keeping other experimental settings. */
+export function withImageModel(contents: string, model: string | null): string {
+  const config = JSON.parse(contents) as JsonRecord;
+  if (!isRecord(config.experimental)) {
+    if (model === null) return JSON.stringify(config, null, 2);
+    config.experimental = {};
+  }
+  const experimental = config.experimental as JsonRecord;
+  if (model === null) {
+    delete experimental.image_generate;
+  } else {
+    const current = isRecord(experimental.image_generate) ? experimental.image_generate : {};
+    experimental.image_generate = { ...current, model };
+  }
+  if (Object.keys(experimental).length === 0) delete config.experimental;
+  return JSON.stringify(config, null, 2);
+}
+
 function isCustomProviderEntry(id: string, entry: unknown): entry is JsonRecord {
   return (
     id.startsWith(CUSTOM_PROVIDER_ID_PREFIX) &&
@@ -233,12 +262,15 @@ function isCustomProviderEntry(id: string, entry: unknown): entry is JsonRecord 
 
 function customProviderFromEntry(id: string, entry: JsonRecord): CustomProvider {
   const settings = isRecord(entry.settings) ? entry.settings : {};
-  const models = isRecord(entry.models) ? Object.keys(entry.models) : [];
+  const models = isRecord(entry.models) ? Object.entries(entry.models) : [];
   return {
     id,
     name: typeof entry.name === "string" && entry.name.trim() ? entry.name : id,
     baseURL: typeof settings.baseURL === "string" ? settings.baseURL : "",
-    models,
+    models: models.map(([model]) => model),
+    imageModels: models
+      .filter(([, value]) => isRecord(value) && value.type === "image")
+      .map(([model]) => model),
   };
 }
 
@@ -301,17 +333,32 @@ export function saveCustomProvider(
   const existingEntry = hasOwn(providers, id) ? providers[id] : undefined;
   const existing = isRecord(existingEntry) ? existingEntry : {};
   const settings = isRecord(existing.settings) ? existing.settings : {};
+  const imageModels = new Set(clean.imageModels);
   providers[id] = {
     ...existing,
     name: clean.name,
     package: CUSTOM_PROVIDER_PACKAGE,
     settings: { ...settings, baseURL: clean.baseURL },
-    models: Object.fromEntries(clean.models.map((model) => [model, { name: model }])),
+    models: Object.fromEntries(
+      clean.models.map((model) => [
+        model,
+        // OpenCode offers its image tool only for models whose type is image.
+        imageModels.has(model)
+          ? { name: model, type: "image", capabilities: { output: ["image"] } }
+          : { name: model },
+      ]),
+    ),
   };
 
   return {
     contents: JSON.stringify(config, null, 2),
-    provider: { id, name: clean.name, baseURL: clean.baseURL, models: clean.models },
+    provider: {
+      id,
+      name: clean.name,
+      baseURL: clean.baseURL,
+      models: clean.models,
+      imageModels: clean.imageModels,
+    },
   };
 }
 

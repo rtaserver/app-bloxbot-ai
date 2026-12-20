@@ -56,6 +56,8 @@ export const AppConfigSchema = Schema.mutable(
     notificationsOffered: Schema.Boolean,
     // What the user wrote in Settings; null follows BloxBot's default as it changes.
     systemPrompt: Schema.NullOr(Schema.String),
+    // "providerID/modelID" of the model the AI uses to generate images; null picks automatically.
+    imageModel: Schema.NullOr(Schema.String),
     // The language every label and message in the app is shown in.
     language: Schema.Literal("id", "en"),
     promptsSent: Schema.Number,
@@ -82,6 +84,7 @@ export const DEFAULT_APP_CONFIG: AppConfig = {
   notificationSound: true,
   notificationsOffered: false,
   systemPrompt: null,
+  imageModel: null,
   language: "id",
   promptsSent: 0,
   starCalloutShown: false,
@@ -186,6 +189,7 @@ export interface DesktopApi {
   loadConfig(): Promise<AppConfig>;
   patchConfig(patch: Partial<AppConfig>): Promise<void>;
   setSystemPrompt(systemPrompt: string | null): Promise<void>;
+  setImageModel(imageModel: string | null): Promise<void>;
   getProviderBaseUrl(providerID: string): Promise<string | null>;
   setProviderBaseUrl(providerID: string, baseURL: string | null): Promise<void>;
   getCustomProviders(): Promise<CustomProvider[]>;

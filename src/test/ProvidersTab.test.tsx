@@ -18,6 +18,7 @@ const custom = {
   name: "My AI",
   baseURL: "https://api.example.com/v1",
   models: ["model-one"],
+  imageModels: [],
 };
 
 vi.mock("@/hooks/useProviders", () => ({
@@ -35,6 +36,7 @@ vi.mock("@/hooks/useProviders", () => ({
   useAuthMethods: () => ({}),
   useProviderList: () => undefined,
   useCustomProviders: () => [custom],
+  useImageModels: () => [{ id: "gpt-image-2", name: "GPT Image 2", providerID: custom.id }],
 }));
 vi.mock("@/providers/PreferencesProvider", () => ({
   usePreferences: () => ({
@@ -123,5 +125,14 @@ describe("Settings: providers and their models", () => {
     expect(screen.getByRole("dialog", { name: "Add custom provider" })).toBeInTheDocument();
     expect(screen.getByLabelText("Name")).toHaveValue("");
     expect(screen.getByLabelText("API Key")).toBeInTheDocument();
+  });
+
+  it("lists image models in the image generation tab", async () => {
+    open();
+    fireEvent.click(await screen.findByRole("button", { name: "Image generation" }));
+
+    expect(await screen.findByText("GPT Image 2")).toBeInTheDocument();
+    expect(screen.getByText(/custom-my-ai/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add custom provider" })).toBeInTheDocument();
   });
 });

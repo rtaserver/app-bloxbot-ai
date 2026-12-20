@@ -157,13 +157,17 @@ function connectable(methods: ReadonlyArray<IntegrationMethod>): ConnectableMeth
 
 function toModel(model: ModelInfo): Model {
   const cost = model.cost[0];
-  const media = (list: ReadonlyArray<string>) => ({
-    text: list.includes("text"),
-    audio: list.includes("audio"),
-    image: list.includes("image"),
-    video: list.includes("video"),
-    pdf: list.includes("pdf"),
-  });
+  // Modalities come as "text", "image", or a MIME type like "image/png".
+  const media = (list: ReadonlyArray<string>) => {
+    const has = (kind: string) => list.some((item) => item === kind || item.startsWith(`${kind}/`));
+    return {
+      text: has("text"),
+      audio: has("audio"),
+      image: has("image"),
+      video: has("video"),
+      pdf: has("pdf") || list.includes("application/pdf"),
+    };
+  };
   const { capabilities } = model;
   return {
     id: model.modelID,
@@ -610,6 +614,12 @@ export function createOpencodeClient(options: {
           return Object.fromEntries(
             integrations.data.map((item) => [item.id, toAuthMethods(item.methods)]),
           ) as Record<string, ProviderAuthMethod[]>;
+        }),
+      /** Models that make pictures instead of chat replies. */
+      imageModels: (_input: object = {}, requestOptions?: RequestOptions) =>
+        settle(requestOptions, async () => {
+          const models = await api.model.list({ location, types: ["image"] });
+          return models.data.map(toModel);
         }),
       oauth: {
         authorize: (

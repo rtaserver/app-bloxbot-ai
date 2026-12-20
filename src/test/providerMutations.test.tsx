@@ -114,6 +114,7 @@ describe("useSaveCustomProvider", () => {
     name: "My AI",
     baseURL: "https://api.example.com/v1",
     models: ["model-one"],
+    imageModels: [],
   };
   const providers = { all: [], connected: [], default: {} };
   const loaded = {
@@ -154,6 +155,7 @@ describe("useSaveCustomProvider", () => {
       name: "My AI",
       baseURL: "https://api.example.com/v1",
       models: ["model-one"],
+      imageModels: [],
     });
     expect(saveCustomProvider.mock.invocationCallOrder[0]).toBeLessThan(
       client.instance.dispose.mock.invocationCallOrder[0],
@@ -247,6 +249,7 @@ describe("useSaveCustomProvider", () => {
       name: "Old AI",
       baseURL: "https://old.example.com/v1",
       models: ["old-model"],
+      imageModels: [],
     };
     getCustomProviders.mockResolvedValue([previous]);
     client.provider.list.mockResolvedValue({ data: loaded });
@@ -263,12 +266,14 @@ describe("useSaveCustomProvider", () => {
       name: "New AI",
       baseURL: created.baseURL,
       models: created.models,
+      imageModels: created.imageModels,
     });
     expect(saveCustomProvider).toHaveBeenNthCalledWith(2, {
       id: previous.id,
       name: previous.name,
       baseURL: previous.baseURL,
       models: previous.models,
+      imageModels: previous.imageModels,
     });
     expect(removeCustomProvider).not.toHaveBeenCalled();
   });
@@ -279,6 +284,7 @@ describe("useSaveCustomProvider", () => {
       name: "My AI",
       baseURL: "https://api.example.com/v1",
       models: ["model-one"],
+      imageModels: [],
     };
     const updated = { ...previous, name: "Renamed AI" };
     getCustomProviders.mockResolvedValue([previous]);
@@ -301,6 +307,7 @@ describe("useSaveCustomProvider", () => {
       name: "Renamed AI",
       baseURL: previous.baseURL,
       models: previous.models,
+      imageModels: previous.imageModels,
     });
     expect(client.auth.set).not.toHaveBeenCalled();
     expect(client.instance.dispose).toHaveBeenCalled();

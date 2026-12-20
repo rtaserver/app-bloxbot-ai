@@ -5,11 +5,13 @@ import {
   createOpenCodeConfig,
   customProviders,
   existingProviders,
+  imageModel,
   providerBaseUrl,
   removeCustomProvider,
   saveCustomProvider,
   studioMcpCommand,
   withBlender,
+  withImageModel,
   withProviderBaseUrl,
   withSystemPrompt,
 } from "../../electron/opencodeConfig";
@@ -105,6 +107,7 @@ describe("OpenCode configuration", () => {
         name: "My AI",
         baseURL: "https://api.example.com/v1",
         models: ["model-one"],
+        imageModels: [],
       });
       expect(JSON.parse(result.contents)).toEqual({
         providers: {
@@ -129,6 +132,25 @@ describe("OpenCode configuration", () => {
       expect(JSON.parse(result.contents).providers["custom-my-ai"].models).toEqual({
         "model-one": { name: "model-one" },
         "model-two": { name: "model-two" },
+      });
+      expect(customProviders(result.contents)).toEqual([result.provider]);
+    });
+
+    it("marks image models so OpenCode offers its image tool", () => {
+      const result = saveCustomProvider("{}", {
+        ...input,
+        models: ["gpt-image-2", "gpt-5"],
+        imageModels: [" gpt-image-2 "],
+      });
+
+      expect(result.provider.imageModels).toEqual(["gpt-image-2"]);
+      expect(JSON.parse(result.contents).providers["custom-my-ai"].models).toEqual({
+        "gpt-image-2": {
+          name: "gpt-image-2",
+          type: "image",
+          capabilities: { output: ["image"] },
+        },
+        "gpt-5": { name: "gpt-5" },
       });
       expect(customProviders(result.contents)).toEqual([result.provider]);
     });
@@ -169,6 +191,7 @@ describe("OpenCode configuration", () => {
         name: "Renamed AI",
         baseURL: "https://api.other.test/v2",
         models: ["model-two"],
+        imageModels: [],
       });
       expect(JSON.parse(updated.contents).providers["custom-my-ai"]).toMatchObject({
         name: "Renamed AI",
@@ -236,6 +259,30 @@ describe("OpenCode configuration", () => {
         }),
       ).toThrow("Custom provider not found");
     });
+  });
+});
+
+describe("image model", () => {
+  it("is written to the config the image tool reads", () => {
+    const config = createOpenCodeConfig(broker, null, null, null, "openai/gpt-image-2");
+    expect(config.experimental).toEqual({
+      todo: true,
+      image_generate: { model: "openai/gpt-image-2" },
+    });
+  });
+
+  it("can be set and cleared while keeping other experimental settings", () => {
+    const withModel = withImageModel(
+      JSON.stringify({ experimental: { todo: true } }),
+      "openai/gpt-image-2",
+    );
+    expect(imageModel(withModel)).toBe("openai/gpt-image-2");
+    expect(JSON.parse(withModel).experimental.todo).toBe(true);
+
+    const cleared = withImageModel(withModel, null);
+    expect(imageModel(cleared)).toBeNull();
+    expect(JSON.parse(cleared).experimental).toEqual({ todo: true });
+    expect(JSON.parse(withImageModel("{}", null))).toEqual({});
   });
 });
 

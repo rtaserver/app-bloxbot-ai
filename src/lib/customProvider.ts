@@ -16,6 +16,8 @@ export const CustomProviderSchema = Schema.mutable(
     name: Schema.String,
     baseURL: Schema.String,
     models: ModelIDs,
+    /** The subset of `models` that produces images instead of text. */
+    imageModels: ModelIDs,
   }),
 );
 
@@ -27,6 +29,7 @@ export const CustomProviderInputSchema = Schema.mutable(
     name: Schema.String,
     baseURL: Schema.String,
     models: ModelIDs,
+    imageModels: Schema.optional(ModelIDs),
   }),
 );
 
@@ -73,6 +76,7 @@ export function cleanCustomProviderInput(input: CustomProviderInput): {
   name: string;
   baseURL: string;
   models: string[];
+  imageModels: string[];
 } {
   const name = input.name.trim();
   if (!name) throw new Error("Enter a name");
@@ -91,9 +95,16 @@ export function cleanCustomProviderInput(input: CustomProviderInput): {
       throw new Error("Model name contains invalid characters");
     }
   }
+  const imageModels = [
+    ...new Set(
+      (input.imageModels ?? [])
+        .map((model) => model.trim())
+        .filter((model) => models.includes(model)),
+    ),
+  ];
 
   const id = input.id?.trim() || undefined;
   if (id !== undefined && !isValidProviderId(id)) throw new Error("Provider ID is invalid");
 
-  return { ...(id !== undefined ? { id } : {}), name, baseURL, models };
+  return { ...(id !== undefined ? { id } : {}), name, baseURL, models, imageModels };
 }

@@ -128,4 +128,26 @@ export const settings = {
   // Model preview
   "Preview of {name}. Drag or use the arrow keys to turn it.":
     "Pratinjau {name}. Seret atau gunakan tombol panah untuk memutarnya.",
+
+  // Image generation
+  "Image generation": "Generasi gambar",
+  "Pick the image model BloxBot uses for UI mockups and other pictures when it builds your Roblox game.":
+    "Pilih model gambar yang dipakai BloxBot untuk mockup UI dan gambar lain saat membangun game Roblox kamu.",
+  Automatic: "Otomatis",
+  "OpenCode picks the best available image model.":
+    "OpenCode memilih model gambar terbaik yang tersedia.",
+  "This model isn't available anymore. Pick another one, or Automatic.":
+    "Model ini tidak tersedia lagi. Pilih yang lain, atau Otomatis.",
+  "No image models yet. Connect a provider that has one, or add a custom provider with an image model.":
+    "Belum ada model gambar. Hubungkan provider yang punya model gambar, atau tambah custom provider dengan model gambar.",
+  "Add custom provider": "Tambah custom provider",
+  "Couldn't save the image model": "Tidak bisa menyimpan model gambar",
+  Text: "Teks",
+  Image: "Gambar",
+  "Model {number} kind": "Jenis model {number}",
+  "Model IDs from your provider's API, one row each. Text models chat; image models make pictures.":
+    "ID model dari API provider kamu, satu baris masing-masing. Model teks untuk chat; model gambar untuk membuat gambar.",
+  "Image model is invalid": "Model gambar tidak valid",
+  "Failed to apply the image model": "Gagal menerapkan model gambar",
+  "Failed to save the image model": "Gagal menyimpan model gambar",
 };

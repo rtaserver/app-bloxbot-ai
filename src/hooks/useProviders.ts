@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { CustomProvider } from "@/lib/customProvider";
 import { desktop } from "@/lib/desktop";
 import type {
+  Model,
   ProviderAuthMethod,
   ProviderAuthResponse,
   ProviderListResponse,
@@ -68,6 +69,7 @@ export function useAllModels(): ModelInfo[] {
         providerName: providerDisplayName(provider),
         status: model.status,
         variants: model.variants,
+        outputText: model.capabilities?.output?.text,
       });
     }
   }
@@ -84,6 +86,21 @@ export function useCustomProviders(): CustomProvider[] {
   const { data } = useQuery<CustomProvider[]>({
     queryKey: qk.customProviders,
     queryFn: () => desktop.getCustomProviders(),
+  });
+  return data ?? [];
+}
+
+/** Image models across the connected providers, for the image generation setting. */
+export function useImageModels(): Model[] {
+  const { client } = useOpenCodeClient();
+  const { data } = useQuery<Model[]>({
+    queryKey: qk.imageModels,
+    queryFn: async () => {
+      if (!client) throw new Error("No client");
+      const res = await client.provider.imageModels({}, { throwOnError: true });
+      return res.data ?? [];
+    },
+    enabled: !!client,
   });
   return data ?? [];
 }

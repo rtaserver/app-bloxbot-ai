@@ -77,6 +77,7 @@ interface DesktopEffects {
   readonly loadConfig: Effect.Effect<AppConfig, DesktopError>;
   readonly patchConfig: (patch: Partial<AppConfig>) => Effect.Effect<void, DesktopError>;
   readonly setSystemPrompt: (systemPrompt: string | null) => Effect.Effect<void, DesktopError>;
+  readonly setImageModel: (imageModel: string | null) => Effect.Effect<void, DesktopError>;
   readonly getProviderBaseUrl: (providerID: string) => Effect.Effect<string | null, DesktopError>;
   readonly setProviderBaseUrl: (
     providerID: string,
@@ -169,6 +170,7 @@ const browserEffects: DesktopEffects = {
       });
     }),
   setSystemPrompt: (systemPrompt) => browserEffects.patchConfig({ systemPrompt }),
+  setImageModel: (imageModel) => browserEffects.patchConfig({ imageModel }),
   getProviderBaseUrl: () => Effect.succeed(null),
   setProviderBaseUrl: () =>
     Effect.fail(new DesktopError({ message: "Custom provider URLs require the desktop app." })),
@@ -277,6 +279,8 @@ function makeBridgeEffects(api: DesktopApi): DesktopEffects {
     patchConfig: (patch) => invoke(t("Failed to save configuration"), () => api.patchConfig(patch)),
     setSystemPrompt: (systemPrompt) =>
       invoke(t("Failed to save the system prompt"), () => api.setSystemPrompt(systemPrompt)),
+    setImageModel: (imageModel) =>
+      invoke(t("Failed to save the image model"), () => api.setImageModel(imageModel)),
     getProviderBaseUrl: (providerID) =>
       invoke(t("Failed to read the provider base URL"), () =>
         api.getProviderBaseUrl(providerID),
@@ -363,6 +367,7 @@ export const desktop: DesktopApi = {
   loadConfig: () => runPromise(desktopEffects.loadConfig),
   patchConfig: (patch) => runPromise(desktopEffects.patchConfig(patch)),
   setSystemPrompt: (systemPrompt) => runPromise(desktopEffects.setSystemPrompt(systemPrompt)),
+  setImageModel: (imageModel) => runPromise(desktopEffects.setImageModel(imageModel)),
   getProviderBaseUrl: (providerID) => runPromise(desktopEffects.getProviderBaseUrl(providerID)),
   setProviderBaseUrl: (providerID, baseURL) =>
     runPromise(desktopEffects.setProviderBaseUrl(providerID, baseURL)),

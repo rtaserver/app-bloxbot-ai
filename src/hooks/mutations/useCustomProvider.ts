@@ -81,8 +81,10 @@ async function refreshProviders(
     if (!provRes.data) throw new Error(noDataMessage);
     const merged = authRes.data ? { ...provRes.data, authMethods: authRes.data } : provRes.data;
     queryClient.setQueryData(qk.providers, merged);
+    await queryClient.invalidateQueries({ queryKey: qk.imageModels });
   } catch {
     await queryClient.invalidateQueries({ queryKey: qk.providers });
+    await queryClient.invalidateQueries({ queryKey: qk.imageModels });
   }
 }
 
@@ -120,6 +122,7 @@ export function useSaveCustomProvider() {
                 name: previous.name,
                 baseURL: previous.baseURL,
                 models: previous.models,
+                imageModels: previous.imageModels,
               });
             } else {
               await desktop.removeCustomProvider(saved.id);
@@ -135,6 +138,7 @@ export function useSaveCustomProvider() {
           await Promise.allSettled([
             queryClient.invalidateQueries({ queryKey: qk.customProviders }),
             queryClient.invalidateQueries({ queryKey: qk.providers }),
+            queryClient.invalidateQueries({ queryKey: qk.imageModels }),
           ]);
           throw error;
         }
@@ -176,6 +180,7 @@ export function useRemoveCustomProvider() {
         await Promise.allSettled([
           queryClient.invalidateQueries({ queryKey: qk.customProviders }),
           queryClient.invalidateQueries({ queryKey: qk.providers }),
+          queryClient.invalidateQueries({ queryKey: qk.imageModels }),
         ]);
         throw error;
       }

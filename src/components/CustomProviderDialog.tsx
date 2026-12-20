@@ -19,7 +19,11 @@ function CustomProviderDialog({ provider, onClose, onSaved }: CustomProviderDial
   const [name, setName] = useState(provider?.name ?? "");
   const [baseURL, setBaseURL] = useState(provider?.baseURL ?? "");
   const [apiKey, setApiKey] = useState("");
-  const [models, setModels] = useState<string[]>(provider?.models ?? [""]);
+  const [models, setModels] = useState<Array<{ id: string; image: boolean }>>(
+    provider
+      ? provider.models.map((id) => ({ id, image: (provider.imageModels ?? []).includes(id) }))
+      : [{ id: "", image: false }],
+  );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -42,12 +46,18 @@ function CustomProviderDialog({ provider, onClose, onSaved }: CustomProviderDial
   }, [onClose, saving]);
 
   function updateModel(index: number, value: string) {
-    setModels((current) => current.map((model, i) => (i === index ? value : model)));
+    setModels((current) =>
+      current.map((model, i) => (i === index ? { ...model, id: value } : model)),
+    );
     setError(null);
   }
 
+  function setModelKind(index: number, image: boolean) {
+    setModels((current) => current.map((model, i) => (i === index ? { ...model, image } : model)));
+  }
+
   function addModel() {
-    setModels((current) => [...current, ""]);
+    setModels((current) => [...current, { id: "", image: false }]);
   }
 
   function removeModel(index: number) {
@@ -63,7 +73,8 @@ function CustomProviderDialog({ provider, onClose, onSaved }: CustomProviderDial
         ...(provider ? { id: provider.id } : {}),
         name,
         baseURL,
-        models,
+        models: models.map((model) => model.id),
+        imageModels: models.filter((model) => model.image).map((model) => model.id),
         apiKey,
       });
       onSaved(saved);
@@ -194,13 +205,23 @@ function CustomProviderDialog({ provider, onClose, onSaved }: CustomProviderDial
               <div key={index} className="flex items-center gap-1">
                 <input
                   type="text"
-                  value={model}
+                  value={model.id}
                   onChange={(e) => updateModel(index, e.target.value)}
                   aria-label={t("Model {number}", { number: index + 1 })}
                   placeholder={t("Model name")}
                   disabled={saving}
-                  className="h-8 w-full rounded-md border bg-transparent px-2 font-mono text-xs placeholder:text-muted-foreground/40 focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50"
+                  className="h-8 w-full min-w-0 rounded-md border bg-transparent px-2 font-mono text-xs placeholder:text-muted-foreground/40 focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50"
                 />
+                <select
+                  value={model.image ? "image" : "chat"}
+                  onChange={(e) => setModelKind(index, e.target.value === "image")}
+                  aria-label={t("Model {number} kind", { number: index + 1 })}
+                  disabled={saving}
+                  className="h-8 shrink-0 rounded-md border bg-card px-1 text-xs focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50"
+                >
+                  <option value="chat">{t("Text")}</option>
+                  <option value="image">{t("Image")}</option>
+                </select>
                 <button
                   type="button"
                   onClick={() => removeModel(index)}
@@ -223,7 +244,9 @@ function CustomProviderDialog({ provider, onClose, onSaved }: CustomProviderDial
               {t("Add model")}
             </button>
             <span className="block text-xs leading-relaxed text-muted-foreground">
-              {t("Model IDs from your provider's API. Add one row for each model you want to use.")}
+              {t(
+                "Model IDs from your provider's API, one row each. Text models chat; image models make pictures.",
+              )}
             </span>
           </div>
 
